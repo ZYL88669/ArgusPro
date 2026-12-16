@@ -4,6 +4,12 @@
 
 Für Benutzer sichtbare Änderungen der einzelnen Argus-Versionen. Die Versionsnummern folgen der [semantischen Versionierung](https://semver.org/lang/de/). Diese Datei ist eine Übersetzung des [vereinfachten chinesischen Änderungsprotokolls](zh-CN.md) und entspricht ihm Eintrag für Eintrag.
 
+## [0.8.1](https://github.com/ZYL88669/ArgusPro/compare/v0.8.0...v0.8.1) - 2026-12-17
+
+### Neue Funktionen
+
+- ArgusPro zeigt lokale IPv4-Routen im Bereich Routen an. Einzelne Adressen oder Subnetze lassen sich hinzufügen und nach Bestätigung ändern oder löschen. Die App verwendet eigene Einstellungen und ein blaues Milchglassymbol.
+
 ## [0.8.0](https://github.com/Ray-lea/Argus/compare/v0.7.0...v0.8.0) - 2026-12-07
 
 Version v0.8.0 führt den standardmäßig ausgeschalteten KI-Zugriff ein. Nach dem Einschalten können lokale KI-Clients die von Argus erfassten Prozess-, Leistungs-, Verlaufs-, Dienst- und Autostartdaten über MCP schreibgeschützt abfragen, um Ursachen für stockende Abläufe, hohe Auslastung und Wärmeentwicklung zu untersuchen. Bei Updates in der App ergänzt eine quantensichere ML-DSA-65-Signatur die Ed25519-Signatur zur Prüfung von Herkunft und Integrität der Installationspakete und Versionshinweise. In dieser Version entscheidet weiterhin die Ed25519-Signatur über die Installation. Das Prüfergebnis der quantensicheren Signatur steht im Diagnoseprotokoll. Künftige Versionen werden beide gültigen Signaturen verlangen. Selbst wenn ein Quantencomputer Ed25519 bricht, reicht diese Signatur dann allein nicht aus, um ein Update zu fälschen.

@@ -1,7 +1,7 @@
 {
   "app": {
     "invalidRequest": "The request parameters are invalid.",
-    "devTitle": "Argus Dev",
+    "devTitle": "ArgusPro Dev",
     "join": "{first}; {second}",
     "osError": "{error} ({code})",
     "osCode": "Error code {code}",

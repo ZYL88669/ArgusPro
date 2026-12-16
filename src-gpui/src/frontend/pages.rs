@@ -177,6 +177,7 @@ impl Desktop {
                     .into_any_element()
             }
             Page::Performance => self.performance_view(window, cx),
+            Page::Routes => self.route_view(window, cx),
             Page::History => self.history_view(window, cx),
             Page::Components => self.components_view(window, cx),
             Page::Settings => self.settings_view(window, cx),

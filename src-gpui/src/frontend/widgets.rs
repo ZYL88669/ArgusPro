@@ -763,9 +763,11 @@ impl Desktop {
             let mode = match &action {
                 FrontendAction::View(mode) => Some(mode.as_str()),
                 FrontendAction::ConnectionView(mode) => Some(mode.as_str()),
+                FrontendAction::Route(5) => Some("list"),
                 _ => None,
             };
             let accessible = match mode {
+                _ if matches!(action, FrontendAction::Route(4)) => label("shell.routeGroup"),
                 Some(mode) if icon_only => label(&format!("shell.viewMode.{mode}.label")),
                 _ => name.clone(),
             };

@@ -1,7 +1,7 @@
 {
   "app": {
     "invalidRequest": "Некорректные параметры запроса.",
-    "devTitle": "Argus (разработка)",
+    "devTitle": "ArgusPro (разработка)",
     "join": "{first}; {second}",
     "osError": "{error} ({code})",
     "osCode": "Код ошибки {code}",

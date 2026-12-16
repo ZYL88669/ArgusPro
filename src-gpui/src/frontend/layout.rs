@@ -421,7 +421,11 @@ impl Desktop {
             let name = &names[index];
             let chosen = index == selected;
             let control = SharedString::from(format!("page-nav-{page}"));
-            let title = tr!("shell.pageTitle", page = name.clone(), key = index + 1);
+            let title = tr!(
+                "shell.pageTitle",
+                page = name.clone(),
+                key = (index + 1) % 10
+            );
             let has_dot = page == Page::Settings && update_waiting;
             let dot =
                 move || has_dot.then(|| div().absolute().size(px(6.)).rounded_full().bg(p.accent));
@@ -1153,6 +1157,7 @@ impl Desktop {
                     .child(self.visibility_controls(cx))
                     .child(self.details_button(cx))
             }
+            Page::Routes => row.child(self.route_controls(cx)),
             Page::Services => row.child(self.service_actions(cx)),
             Page::Performance => row.child(self.compact_device_controls(cx)),
             Page::Network => {
@@ -1422,7 +1427,7 @@ impl Desktop {
         self.open_popup_with_anchor(items, at, Some(anchor), window, cx);
     }
     pub(in crate::frontend) fn has_search(&self) -> bool {
-        self.nav.page.is_list()
+        self.nav.page.is_list() || self.nav.page == Page::Routes
     }
     /// Whether the process page moves its controls into the "⋯" menu: in a
     /// short, narrow window, or while the regular bar, as last measured at
@@ -1446,7 +1451,7 @@ impl Desktop {
         }
         matches!(
             self.nav.page,
-            Page::Processes | Page::Services | Page::Network | Page::History
+            Page::Processes | Page::Services | Page::Network | Page::Routes | Page::History
         ) || (self.nav.page == Page::Performance && self.compact_device_layout(window))
     }
     /// The update state the toolbar's update button shows, if it shows one.
@@ -2269,7 +2274,8 @@ impl Render for Desktop {
                 )
             })
             .child(body)
-            .children(overlays);
+            .children(overlays)
+            .children(self.route_overlay(cx));
         if let Some(render_started) = render_started {
             println!(
                 "{}",

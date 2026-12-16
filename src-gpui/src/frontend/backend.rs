@@ -904,6 +904,7 @@ impl Desktop {
                 cx,
             ),
             Page::Settings => self.poll_settings(window, cx),
+            Page::Routes => self.route_refresh(cx),
             Page::About => self.poll_about(window, cx),
             Page::History => self.load_history(window, cx),
             _ => {}
@@ -914,6 +915,7 @@ impl Desktop {
         match self.nav.page {
             Page::Services => "services.search",
             Page::Startup => "startup.search",
+            Page::Routes => "shell.routeSearch",
             Page::Network => "connections.search",
             _ => "shell.search.processes",
         }
@@ -1144,6 +1146,7 @@ impl Desktop {
                 self.set_sort(tables::Sort { key, descending });
                 self.rebuild_rows(false, cx);
             }
+            FrontendAction::Route(n) => self.route_action(n, window, cx),
             FrontendAction::Page(page) => {
                 if self.nav.page != page {
                     self.nav.page_epoch = self.nav.page_epoch.wrapping_add(1);
@@ -1156,6 +1159,9 @@ impl Desktop {
                 self.process
                     .queries
                     .insert(self.nav.page, self.process.query.clone());
+                if page != Page::Routes {
+                    self.routes.close();
+                }
                 self.nav.page = page;
                 self.table_chrome.table = self
                     .table_chrome
@@ -1516,6 +1522,13 @@ impl Desktop {
             cx.stop_propagation();
             return;
         }
+        if self.nav.page == Page::Routes
+            && self.overlay.modal.is_none()
+            && self.route_key(key, window, cx)
+        {
+            cx.stop_propagation();
+            return;
+        }
         if self.nav.page == Page::History
             && self.overlay.modal.is_none()
             && self.overlay.popup.is_none()
@@ -1572,7 +1585,7 @@ impl Desktop {
             return;
         }
         if m.control && !m.alt && !m.shift && !m.platform {
-            if let Ok(index) = key.parse::<usize>()
+            if let Ok(index) = key.parse::<usize>().map(|v| if v == 0 { 10 } else { v })
                 && index > 0
                 && index <= PAGES.len()
             {

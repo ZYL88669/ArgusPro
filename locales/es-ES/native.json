@@ -1,7 +1,7 @@
 {
   "app": {
     "invalidRequest": "Los parámetros de solicitud no son válidos.",
-    "devTitle": "Argus (desarrollo)",
+    "devTitle": "ArgusPro (desarrollo)",
     "join": "{first}; {second}",
     "osError": "{error} ({code})",
     "osCode": "Código de error {code}",

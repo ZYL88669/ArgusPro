@@ -1,28 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30" width="30" height="30">
-  <!-- Argus at 30 px: whole pixels, 4 × 3 dots. -->
-  <rect x="1" y="1" width="28" height="28" rx="6.5" fill="#1f2228"/>
-  <rect x="1.5" y="1.5" width="27" height="27" rx="6" fill="none" stroke="#fff" stroke-opacity="0.2"/>
-  <g fill="#4cc2ff">
-    <rect x="4" y="5" width="2" height="2" rx="0.5"/>
-    <rect x="22" y="10" width="4" height="4" rx="1.6"/>
-    <rect x="22" y="16" width="4" height="4" rx="1.6"/>
-    <rect x="22" y="22" width="4" height="4" rx="1.6"/>
-  </g>
-  <g fill="#dfe1e5" fill-opacity=".7">
-    <rect x="8" y="5" width="2" height="2" rx="0.5"/>
-    <rect x="12" y="5" width="2" height="2" rx="0.5"/>
-  </g>
-  <g fill="#dfe1e5">
-    <rect x="4" y="22" width="4" height="4" rx="1.6"/>
-    <rect x="10" y="16" width="4" height="4" rx="1.6"/>
-    <rect x="10" y="22" width="4" height="4" rx="1.6"/>
-    <rect x="16" y="22" width="4" height="4" rx="1.6"/>
-  </g>
-  <g fill="#dfe1e5" fill-opacity="0.12">
-    <rect x="4" y="10" width="4" height="4" rx="1.6"/>
-    <rect x="4" y="16" width="4" height="4" rx="1.6"/>
-    <rect x="10" y="10" width="4" height="4" rx="1.6"/>
-    <rect x="16" y="10" width="4" height="4" rx="1.6"/>
-    <rect x="16" y="16" width="4" height="4" rx="1.6"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="30" height="30">
+<title>ArgusPro</title>
+<defs>
+ <linearGradient id="rear" x1="0" y1="0" x2="0.84" y2="1"><stop stop-color="#47e3ed"/><stop offset=".5" stop-color="#198ced"/><stop offset="1" stop-color="#2449ba"/></linearGradient>
+ <linearGradient id="pane" x1="0" y1="0" x2=".68" y2="1"><stop stop-color="#ebfcff" stop-opacity=".94"/><stop offset=".5" stop-color="#a8dbff" stop-opacity=".88"/><stop offset="1" stop-color="#6ab4fb" stop-opacity=".92"/></linearGradient>
+ <linearGradient id="edge" x1=".16" y1="0" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#d5efff"/><stop offset="1" stop-color="#6598de"/></linearGradient>
+ <linearGradient id="trace" x1="0" y1=".6" x2="1" y2="0"><stop stop-color="#0347ab"/><stop offset="1" stop-color="#007ac8"/></linearGradient>
+</defs>
+<rect x="15" y="10" width="105" height="99" rx="21" fill="url(#rear)"/>
+<path d="M41 17h59q13 0 13 14v36L74 84z" fill="#bafaff" opacity=".24"/>
+<rect x="7" y="24" width="108" height="94" rx="19" fill="#2264c4"/>
+<rect x="7" y="22" width="108" height="93" rx="19" fill="url(#pane)" stroke="url(#edge)" stroke-width="2.5"/>
+<path d="M11 44Q11 26 30 26H92C73 30 32 51 11 83Z" fill="#fff" opacity=".2"/>
+<path d="M21 82H36L52 47L69 94L83 65H101" fill="none" stroke="#fff" opacity=".48" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M21 80H36L52 45L69 92L83 63H101" fill="none" stroke="url(#trace)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

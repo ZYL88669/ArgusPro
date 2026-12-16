@@ -7,29 +7,29 @@ import { cleanupTestProfile, panics, testDirectories } from "../lib/owned-test.m
 
 test("owned profile cleanup rejects real identities and path traversal", () => {
   const environment = { APPDATA: resolve("roaming"), LOCALAPPDATA: resolve("local") };
-  for (const id of ["dev.argus.taskmanager", "dev.argus.taskmanager.test", "..", "dev.argus.taskmanager.test.a/../b", "dev.argus.taskmanager.test.a\\b"])
+  for (const id of ["io.github.zyl88669.arguspro", "io.github.zyl88669.arguspro.test", "..", "io.github.zyl88669.arguspro.test.a/../b", "io.github.zyl88669.arguspro.test.a\\b"])
     assert.throws(() => testDirectories(id, environment));
-  assert.deepEqual(testDirectories("dev.argus.taskmanager.test.run-1", environment).map(dirname), Object.values(environment));
-  assert.throws(() => testDirectories("dev.argus.taskmanager.test.run-1", {}));
+  assert.deepEqual(testDirectories("io.github.zyl88669.arguspro.test.run-1", environment).map(dirname), Object.values(environment));
+  assert.throws(() => testDirectories("io.github.zyl88669.arguspro.test.run-1", {}));
 });
 
 test("a test data root holds both folders of the test identity", () => {
   const own = resolve("target", "test-profiles");
   const environment = { APPDATA: resolve("roaming"), LOCALAPPDATA: resolve("local"), ARGUS_TEST_DATA_ROOT: own };
-  assert.deepEqual(testDirectories("dev.argus.taskmanager.test.run-1", environment), [
-    join(own, "APPDATA", "dev.argus.taskmanager.test.run-1"),
-    join(own, "LOCALAPPDATA", "dev.argus.taskmanager.test.run-1"),
+  assert.deepEqual(testDirectories("io.github.zyl88669.arguspro.test.run-1", environment), [
+    join(own, "APPDATA", "io.github.zyl88669.arguspro.test.run-1"),
+    join(own, "LOCALAPPDATA", "io.github.zyl88669.arguspro.test.run-1"),
   ]);
   // Without the real roots, as in a sandbox that has none.
-  assert.equal(testDirectories("dev.argus.taskmanager.test.run-1", { ARGUS_TEST_DATA_ROOT: own }).length, 2);
-  assert.throws(() => testDirectories("dev.argus.taskmanager", environment));
+  assert.equal(testDirectories("io.github.zyl88669.arguspro.test.run-1", { ARGUS_TEST_DATA_ROOT: own }).length, 2);
+  assert.throws(() => testDirectories("io.github.zyl88669.arguspro", environment));
 });
 
 test("cleanup keeps the diagnostics logs of the removed profile", () => {
   const root = mkdtempSync(join(tmpdir(), "argus-owned-test-"));
   try {
     const environment = { APPDATA: join(root, "roaming"), LOCALAPPDATA: join(root, "local") };
-    const identifier = "dev.argus.taskmanager.test.logs-1";
+    const identifier = "io.github.zyl88669.arguspro.test.logs-1";
     const [config, data] = testDirectories(identifier, environment);
     const diagnostics = join(data, "logs", "diagnostics");
     mkdirSync(join(diagnostics, "older"), { recursive: true });

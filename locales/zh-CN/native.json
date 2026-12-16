@@ -1,7 +1,7 @@
 {
   "app": {
     "invalidRequest": "请求参数无效。",
-    "devTitle": "Argus 开发版",
+    "devTitle": "ArgusPro 开发版",
     "join": "{first}；{second}",
     "osError": "{error}（{code}）",
     "osCode": "错误代码 {code}",

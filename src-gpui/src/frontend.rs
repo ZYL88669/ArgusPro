@@ -35,6 +35,7 @@ mod recorder;
 mod regions;
 mod release_notes;
 mod reorder;
+mod route_page;
 mod scrollbar;
 mod shift;
 mod star;
@@ -82,12 +83,13 @@ const DISK_RAW_HEX: &str = "diskRawHex";
 const RELEASE_HIDDEN_MINUTES: [u64; 4] = [0, 1, 10, 30];
 const DEFAULT_RELEASE_HIDDEN_MINUTES: u64 = 10;
 /// The pages in the navigation's order (`Page::ALL`), each with its icon.
-const PAGES: [(Page, &str); 9] = [
+const PAGES: [(Page, &str); 10] = [
     (Page::Processes, "ProcessesIcon"),
     (Page::Performance, "PulseIcon"),
     (Page::Services, "ServicesIcon"),
     (Page::Startup, "PowerIcon"),
     (Page::Network, "GlobeIcon"),
+    (Page::Routes, "ListIcon"),
     (Page::History, "HistoryIcon"),
     (Page::Components, "ComponentsIcon"),
     (Page::Settings, "SettingsIcon"),
@@ -118,6 +120,7 @@ pub(in crate::frontend) enum FrontendAction {
     /// round when it is ordered by it already.
     Sort(tables::SortColumn),
     Page(Page),
+    Route(u8),
     View(ProcessView),
     ConnectionView(ConnectionView),
     Select(String),
@@ -326,6 +329,7 @@ struct WorkCounters {
     background_list_us: u64,
 }
 struct Desktop {
+    routes: route_page::RoutePage,
     // ---- Core runtime, host & sampler -----------------------------------------
     host: Host,
     options: Options,
@@ -470,6 +474,7 @@ impl Desktop {
         let disk_raw_hex = prefs.get(DISK_RAW_HEX, false);
         let interval = prefs.get("interval", 1000);
         let mut this = Self {
+            routes: Default::default(),
             host: host.clone(),
             options: options.clone(),
             backend,
@@ -1026,6 +1031,7 @@ mod tests {
                 Page::Services,
                 Page::Startup,
                 Page::Network,
+                Page::Routes,
                 Page::History
             ]
         );

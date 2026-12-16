@@ -1,0 +1,12 @@
+{
+ "about":"ArgusPro isolated route view. Test mode must never change system routes.",
+ "window":[1152,720],
+ "steps":[
+   {"control":{"page":"routes","theme":"light","motion":"off","uiMotion":"off","pointerOutside":true},"wait":1500,"capture":"routes"},
+   {"control":{"keys":["insert"]},"wait":600,"capture":"route-editor"},
+   {"control":{"keys":["escape"]},"wait":400},
+   {"control":{"query":"198.51.100.5","pointerOutside":true},"wait":500,"capture":"routes-search"},
+   {"control":{"query":"","theme":"dark"},"wait":1500,"capture":"routes-dark"},
+   {"control":{"query":"","page":"network","pointerOutside":true},"wait":500,"capture":"network"}
+ ]
+}

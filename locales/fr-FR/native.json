@@ -1,7 +1,7 @@
 {
   "app": {
     "invalidRequest": "Les paramètres de la demande ne sont pas valides.",
-    "devTitle": "Argus (développement)",
+    "devTitle": "ArgusPro (développement)",
     "join": "{first} ; {second}",
     "osError": "{error} ({code})",
     "osCode": "Code d’erreur {code}",

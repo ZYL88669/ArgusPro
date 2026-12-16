@@ -6,6 +6,7 @@ mod automation;
 mod autostart;
 mod catalog;
 mod commands;
+mod routes;
 
 mod diagnostics;
 mod disk_reads;
@@ -138,6 +139,7 @@ pub fn run() -> anyhow::Result<()> {
     // Development builds never install the per-account administrator grant.
     argus_service::admin::configure_support(!cfg!(debug_assertions));
     for mode in [
+        routes::run_mode,
         updater::run_mode,
         update_check::run_mode,
         packaging::run_mode,

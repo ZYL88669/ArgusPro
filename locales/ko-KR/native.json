@@ -1,7 +1,7 @@
 {
   "app": {
     "invalidRequest": "요청 매개 변수가 올바르지 않습니다.",
-    "devTitle": "Argus 개발 버전",
+    "devTitle": "ArgusPro 개발 버전",
     "join": "{first}; {second}",
     "osError": "{error} ({code})",
     "osCode": "오류 코드 {code}",

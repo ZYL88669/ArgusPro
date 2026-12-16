@@ -1,10 +1,10 @@
 {
-  "productName": "Argus",
-  "version": "0.8.0",
-  "identifier": "dev.argus.taskmanager",
+  "productName": "ArgusPro",
+  "version": "0.8.1",
+  "identifier": "io.github.zyl88669.arguspro",
   "publisher": "Argus contributors",
   "copyright": "© 2026 Argus contributors",
-  "homepage": "https://argustask.com",
+  "homepage": "https://github.com/ZYL88669/ArgusPro",
   "community": {
     "url": "https://qm.qq.com/q/97YqJAQRNK",
     "group": "453803497",

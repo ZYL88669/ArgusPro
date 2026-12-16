@@ -10,6 +10,7 @@ pub enum Page {
     Services,
     Startup,
     Network,
+    Routes,
     History,
     Components,
     Settings,
@@ -18,12 +19,13 @@ pub enum Page {
 
 impl Page {
     /// Every page, in the navigation's order (Ctrl+1 and up).
-    pub const ALL: [Page; 9] = [
+    pub const ALL: [Page; 10] = [
         Page::Processes,
         Page::Performance,
         Page::Services,
         Page::Startup,
         Page::Network,
+        Page::Routes,
         Page::History,
         Page::Components,
         Page::Settings,
@@ -39,6 +41,7 @@ impl Page {
             Page::Services => "services",
             Page::Startup => "startup",
             Page::Network => "network",
+            Page::Routes => "routes",
             Page::History => "history",
             Page::Components => "components",
             Page::Settings => "settings",

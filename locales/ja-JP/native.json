@@ -1,7 +1,7 @@
 {
   "app": {
     "invalidRequest": "リクエストパラメータが不正です。",
-    "devTitle": "Argus 開発版",
+    "devTitle": "ArgusPro 開発版",
     "join": "{first}；{second}",
     "osError": "{error}（{code}）",
     "osCode": "エラー コード {code}",

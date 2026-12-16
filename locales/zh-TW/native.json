@@ -1,7 +1,7 @@
 {
   "app": {
     "invalidRequest": "請求參數無效。",
-    "devTitle": "Argus 開發版",
+    "devTitle": "ArgusPro 開發版",
     "join": "{first}；{second}",
     "osError": "{error}（{code}）",
     "osCode": "錯誤碼 {code}",

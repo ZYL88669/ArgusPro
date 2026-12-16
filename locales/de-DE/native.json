@@ -1,7 +1,7 @@
 {
   "app": {
     "invalidRequest": "Die Anforderungsparameter sind ungültig.",
-    "devTitle": "Argus (Entwicklung)",
+    "devTitle": "ArgusPro (Entwicklung)",
     "join": "{first}; {second}",
     "osError": "{error} ({code})",
     "osCode": "Fehlercode {code}",

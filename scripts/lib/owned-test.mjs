@@ -7,7 +7,7 @@ import { dirname, join, resolve } from "node:path";
 // instead (`<root>\APPDATA\<identifier>`, `<root>\LOCALAPPDATA\<identifier>`):
 // the instance reads the same variable, so it is passed on to the child.
 export function testDirectories(identifier, environment = process.env) {
-  assert(/^dev\.argus\.taskmanager\.test\.[a-z0-9-]+$/.test(identifier), "isolated test identifier required");
+  assert(/^io\.github\.zyl88669\.arguspro\.test\.[a-z0-9-]+$/.test(identifier), "isolated test identifier required");
   const own = environment.ARGUS_TEST_DATA_ROOT;
   return ["APPDATA", "LOCALAPPDATA"].map((key) => {
     assert(own || environment[key], `${key} required`);
