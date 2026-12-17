@@ -1,6 +1,7 @@
 //! The route list uses the same toolbar, typography and palette as Connections.
 use super::*;
 use crate::routes::{self, Card, Change, Route, Snapshot};
+use widgets::Tone::{Accent, Plain};
 
 fn notice(k: &str) -> String {
     match k {
@@ -12,6 +13,7 @@ fn notice(k: &str) -> String {
         "stale" => label("shell.routes.stale"),
         "cancelled" => label("shell.routes.cancelled"),
         "ok" => label("shell.routes.verified"),
+        "busy" => label("shell.routes.busy"),
         "test" => label("shell.routes.test"),
         _ => String::new(),
     }
@@ -41,6 +43,18 @@ struct Form {
     _watch: Vec<Subscription>,
 }
 impl RoutePage {
+    pub(super) fn dialog_open(&self) -> bool {
+        self.form.is_some() || self.confirm.is_some()
+    }
+
+    fn begin_request(&mut self, writing: bool) {
+        self.busy = true;
+        // A periodic read keeps the current footer until the result is available.
+        if writing {
+            self.status = "busy";
+        }
+    }
+
     pub(super) fn close(&mut self) {
         self.form = None;
         self.confirm = None;
@@ -84,15 +98,16 @@ impl Form {
 }
 impl Desktop {
     pub(super) fn route_key(&mut self, key: &str, w: &mut Window, cx: &mut Context<Self>) -> bool {
-        if self.routes.form.is_some() || self.routes.confirm.is_some() {
+        if self.routes.dialog_open() {
             if key == "escape" {
                 if self.routes.confirm.take().is_none() || self.routes.form.is_none() {
                     self.routes.close();
                     self.nav.focus.focus(w, cx)
                 }
                 cx.notify();
+                return true;
             }
-            return true;
+            return self.routes.confirm.is_some();
         }
         if self.process.search.read(cx).focus_handle(cx).is_focused(w) {
             return false;
@@ -109,7 +124,7 @@ impl Desktop {
         true
     }
     pub(super) fn route_refresh(&mut self, cx: &mut Context<Self>) {
-        if self.routes.busy || self.routes.form.is_some() || self.routes.confirm.is_some() {
+        if self.routes.busy || self.routes.dialog_open() {
             return;
         }
         if self.options.test || self.options.fixture.is_some() {
@@ -137,8 +152,7 @@ impl Desktop {
             .as_ref()
             .map(|f| f.value(4, cx))
             .unwrap_or_default();
-        self.routes.busy = true;
-        self.routes.status = "";
+        self.routes.begin_request(change.is_some());
         self.routes.close();
         cx.notify();
         let task = cx.background_executor().spawn(async move {
@@ -158,6 +172,7 @@ impl Desktop {
             let _ = this.update(cx, |this, cx| {
                 let ui = &mut this.routes;
                 ui.busy = false;
+                ui.status = "";
                 ui.selected = None;
                 ui.loaded = fresh.is_ok();
                 match fresh {
@@ -623,17 +638,17 @@ impl Desktop {
             body = body.child(line);
         }
         if total == 0 {
-            body = body.child(div().p_4().text_color(p.muted).child(if ui.busy {
-                label("shell.routes.reading")
-            } else if !ui.loaded {
-                notice("readError")
-            } else {
-                label("shell.routes.empty")
-            }))
+            body = body.child(div().p_4().text_color(p.muted).child(
+                if !ui.loaded && ui.busy && ui.status.is_empty() {
+                    label("shell.routes.reading")
+                } else if !ui.loaded {
+                    notice("readError")
+                } else {
+                    label("shell.routes.empty")
+                },
+            ))
         }
-        let hint = if ui.busy {
-            label("shell.routes.busy")
-        } else if !ui.status.is_empty() {
+        let hint = if !ui.status.is_empty() {
             notice(ui.status)
         } else {
             label("shell.routes.hint")
@@ -720,12 +735,8 @@ impl Desktop {
                 .font_weight(FontWeight::SEMIBOLD)
                 .child(t)
         };
-        let btn = |id: &'static str, t: String, primary: bool| {
-            self.tool_face(id, t, None, false)
-                .flex_1()
-                .when(primary, |b| b.bg(p.accent).text_color(p.on_accent))
-        };
-        let cancel = btn("route-cancel", label("shell.routes.cancel"), false).on_click(
+        let btn = |id: &'static str, t: String, tone| self.btn(id, t, None, tone).flex_1();
+        let cancel = btn("route-cancel", label("shell.routes.cancel"), Plain).on_click(
             cx.listener(|this, _, w, cx| {
                 if this.routes.confirm.take().is_none() || this.routes.form.is_none() {
                     this.routes.close();
@@ -789,7 +800,7 @@ impl Desktop {
                                 } else {
                                     label("shell.routes.apply")
                                 },
-                                true,
+                                Accent,
                             )
                             .on_click(cx.listener(|this, _, w, cx| {
                                 if let Some(c) = this.routes.confirm.take() {
@@ -959,7 +970,7 @@ impl Desktop {
                         .flex()
                         .gap_2()
                         .child(
-                            btn("route-next", label("shell.routes.next"), true).on_click(
+                            btn("route-next", label("shell.routes.next"), Accent).on_click(
                                 cx.listener(|this, _, _, cx| {
                                     if let Some(f) = &mut this.routes.form {
                                         match f.request(&this.routes.data, cx) {
@@ -1017,5 +1028,31 @@ fn example() -> Snapshot {
     Snapshot {
         cards: vec![card],
         rows,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RoutePage;
+
+    #[test]
+    fn route_refresh_preserves_the_footer_while_reading() {
+        for status in ["", "ok", "readError", "writeError"] {
+            let mut page = RoutePage {
+                status,
+                ..Default::default()
+            };
+            page.begin_request(false);
+            assert!(page.busy);
+            assert_eq!(page.status, status);
+        }
+    }
+
+    #[test]
+    fn route_write_still_reports_progress() {
+        let mut page = RoutePage::default();
+        page.begin_request(true);
+        assert!(page.busy);
+        assert_eq!(page.status, "busy");
     }
 }

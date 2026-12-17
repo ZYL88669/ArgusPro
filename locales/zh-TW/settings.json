@@ -526,11 +526,11 @@
     "service": "正在以標準權限執行；特殊權限服務已連線，可代為執行需要系統管理員權限的操作。",
     "standard": "正在以標準權限執行，部分系統處理程序的資訊與操作受限。",
     "whatsNew": "更新內容",
-    "quit": "結束 Argus",
+    "quit": "結束 ArgusPro",
     "support": "專案與支援",
     "links": {
       "website": {
-        "title": "Argus 官網",
+        "title": "ArgusPro",
         "download": "下載",
         "guide": "使用指南",
         "changelog": "更新記錄"
@@ -546,20 +546,6 @@
       "title": "首次啟動導覽",
       "desc": "重新檢視常用設定與使用秘訣。",
       "open": "開啟導覽"
-    },
-    "community": {
-      "title": "交流與意見反應",
-      "desc": "加入 QQ 群 {group}，反映問題、提出建議或交流使用心得。",
-      "join": "加入 QQ 群",
-      "copy": "複製群號",
-      "number": "群號"
-    },
-    "channel": {
-      "title": "Telegram 頻道",
-      "desc": "加入 Telegram 頻道 {channel}，取得版本更新與專案動態。",
-      "join": "加入頻道",
-      "copy": "複製連結",
-      "link": "頻道連結"
     },
     "license": {
       "title": "授權條款",

@@ -366,14 +366,6 @@ pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionE
             commands::open_latest_release()?;
             Ok(AppReply::Unit)
         }
-        AppCommand::OpenCommunity => {
-            commands::open_community()?;
-            Ok(AppReply::Unit)
-        }
-        AppCommand::OpenChannel => {
-            commands::open_channel()?;
-            Ok(AppReply::Unit)
-        }
         AppCommand::OpenLogDir => {
             commands::open_log_dir(host)?;
             Ok(AppReply::Unit)

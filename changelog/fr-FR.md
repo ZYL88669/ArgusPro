@@ -4,6 +4,14 @@
 
 Modifications visibles par les utilisateurs dans chaque version d’Argus. Les numéros de version suivent la [gestion sémantique de version](https://semver.org/lang/fr/). Ce fichier est traduit du [journal des modifications en chinois simplifié](zh-CN.md), auquel il correspond entrée par entrée.
 
+## [0.8.2](https://github.com/ZYL88669/ArgusPro/compare/v0.8.1...v0.8.2) - 2026-12-17
+
+### Corrections
+
+- Les liens de téléchargement, du guide et du journal des modifications dans « À propos » fonctionnent à nouveau. Les signalements et discussions passent par le dépôt GitHub d’ArgusPro. Les liens QQ et Telegram ont été retirés.
+- La saisie des chiffres fonctionne à nouveau lors de l’ajout ou de la modification d’une route. Le pied de page ne clignote plus lors des actualisations en arrière-plan.
+- Les boutons Suivant et Appliquer des boîtes de dialogue de routage restent lisibles au survol.
+
 ## [0.8.1](https://github.com/ZYL88669/ArgusPro/compare/v0.8.0...v0.8.1) - 2026-12-17
 
 ### Nouvelles fonctionnalités

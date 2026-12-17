@@ -686,8 +686,6 @@ pub enum AppCommand {
         page: String,
     },
     OpenLatestRelease,
-    OpenCommunity,
-    OpenChannel,
     OpenLogDir,
     ListServices,
     ControlService {
@@ -1101,8 +1099,6 @@ impl AppCommand {
             Self::OpenDownloadPage => "open_download_page",
             Self::OpenProjectPage { .. } => "open_project_page",
             Self::OpenLatestRelease => "open_latest_release",
-            Self::OpenCommunity => "open_community",
-            Self::OpenChannel => "open_channel",
             Self::OpenLogDir => "open_log_dir",
             Self::ListServices => "list_services",
             Self::ControlService { .. } => "control_service",

@@ -566,11 +566,11 @@
     "service": "Running as a standard user. The privileged service is connected and carries out actions that need administrator rights.",
     "standard": "Running as a standard user. Information and actions for some system processes are limited.",
     "whatsNew": "What's new",
-    "quit": "Exit Argus",
+    "quit": "Exit ArgusPro",
     "support": "Project and support",
     "links": {
       "website": {
-        "title": "Argus website",
+        "title": "ArgusPro",
         "download": "Download",
         "guide": "User guide",
         "changelog": "Changelog"
@@ -586,20 +586,6 @@
       "title": "Welcome guide",
       "desc": "Go through the essential settings and tips again.",
       "open": "Open guide"
-    },
-    "community": {
-      "title": "Feedback and community",
-      "desc": "Join the QQ group {group} to report problems, suggest features or share experiences with other users (in Chinese).",
-      "join": "Join QQ group",
-      "copy": "Copy group number",
-      "number": "group number"
-    },
-    "channel": {
-      "title": "Telegram channel",
-      "desc": "Join the Telegram channel {channel} for release updates and project news.",
-      "join": "Join channel",
-      "copy": "Copy link",
-      "link": "channel link"
     },
     "license": {
       "title": "License",

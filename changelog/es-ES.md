@@ -4,6 +4,14 @@
 
 Cambios visibles para el usuario en cada versión de Argus. La numeración sigue el [versionado semántico](https://semver.org/lang/es/). Este archivo es una traducción del [registro de cambios en chino simplificado](zh-CN.md), con correspondencia entrada por entrada.
 
+## [0.8.2](https://github.com/ZYL88669/ArgusPro/compare/v0.8.1...v0.8.2) - 2026-12-17
+
+### Correcciones
+
+- Se corrigieron los enlaces de descarga, guía e historial de cambios en «Acerca de». Los comentarios y debates ahora se abren en GitHub de ArgusPro. Se eliminaron los enlaces a QQ y Telegram.
+- Se pueden volver a introducir números al crear o editar rutas. El pie de página ya no parpadea al actualizar en segundo plano.
+- Los botones Siguiente y Aplicar siguen siendo legibles al pasar el puntero sobre ellos en los diálogos de rutas.
+
 ## [0.8.1](https://github.com/ZYL88669/ArgusPro/compare/v0.8.0...v0.8.1) - 2026-12-17
 
 ### Nuevas funciones

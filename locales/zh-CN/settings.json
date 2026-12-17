@@ -548,11 +548,11 @@
     "service": "正在以标准权限运行；特权服务已连接，可代为执行需要管理员权限的操作。",
     "standard": "正在以标准权限运行，部分系统进程的信息与操作受限。",
     "whatsNew": "更新内容",
-    "quit": "退出 Argus",
+    "quit": "退出 ArgusPro",
     "support": "项目与支持",
     "links": {
       "website": {
-        "title": "Argus 官网",
+        "title": "ArgusPro",
         "download": "下载",
         "guide": "使用指南",
         "changelog": "更新日志"
@@ -568,20 +568,6 @@
       "title": "首次启动引导",
       "desc": "重新查看常用设置与使用提示。",
       "open": "打开引导"
-    },
-    "community": {
-      "title": "交流与反馈",
-      "desc": "加入 QQ 群 {group}，反馈问题、提出建议或交流使用心得。",
-      "join": "加入 QQ 群",
-      "copy": "复制群号",
-      "number": "群号"
-    },
-    "channel": {
-      "title": "Telegram 频道",
-      "desc": "加入 Telegram 频道 {channel}，获取版本更新与项目动态。",
-      "join": "加入频道",
-      "copy": "复制链接",
-      "link": "频道链接"
     },
     "license": {
       "title": "许可证",

@@ -4,6 +4,14 @@
 
 Für Benutzer sichtbare Änderungen der einzelnen Argus-Versionen. Die Versionsnummern folgen der [semantischen Versionierung](https://semver.org/lang/de/). Diese Datei ist eine Übersetzung des [vereinfachten chinesischen Änderungsprotokolls](zh-CN.md) und entspricht ihm Eintrag für Eintrag.
 
+## [0.8.2](https://github.com/ZYL88669/ArgusPro/compare/v0.8.1...v0.8.2) - 2026-12-17
+
+### Fehlerbehebungen
+
+- Die Links für Download, Anleitung und Änderungsprotokoll unter „Info“ funktionieren wieder. Feedback und Diskussionen führen zum GitHub-Repository von ArgusPro. Die Links zu QQ und Telegram wurden entfernt.
+- Beim Hinzufügen und Bearbeiten von Routen können wieder Zahlen eingegeben werden. Die Fußzeile flackert bei Hintergrundaktualisierungen nicht mehr.
+- Die Schaltflächen „Weiter“ und „Anwenden“ bleiben im Routendialog unter dem Mauszeiger lesbar.
+
 ## [0.8.1](https://github.com/ZYL88669/ArgusPro/compare/v0.8.0...v0.8.1) - 2026-12-17
 
 ### Neue Funktionen

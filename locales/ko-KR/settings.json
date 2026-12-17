@@ -548,11 +548,11 @@
     "service": "표준 사용자 권한으로 실행 중입니다. 특권 서비스가 연결되어 관리자 권한이 필요한 작업을 대신 수행합니다.",
     "standard": "표준 사용자 권한으로 실행 중입니다. 일부 시스템 프로세스에 대한 정보 조회 및 작업이 제한됩니다.",
     "whatsNew": "변경 사항",
-    "quit": "Argus 종료",
+    "quit": "ArgusPro 종료",
     "support": "프로젝트 및 지원",
     "links": {
       "website": {
-        "title": "Argus 공식 웹 사이트",
+        "title": "ArgusPro",
         "download": "다운로드",
         "guide": "사용자 가이드",
         "changelog": "업데이트 기록"
@@ -568,20 +568,6 @@
       "title": "첫 실행 안내",
       "desc": "기본 설정과 사용 팁을 다시 확인합니다.",
       "open": "안내 열기"
-    },
-    "community": {
-      "title": "피드백 및 커뮤니티",
-      "desc": "QQ 그룹(번호: {group})에 참여해 문제를 제보하거나 기능을 제안하고, 다른 사용자와 사용 경험을 나눌 수 있습니다(중국어).",
-      "join": "QQ 그룹 참여",
-      "copy": "그룹 번호 복사",
-      "number": "그룹 번호"
-    },
-    "channel": {
-      "title": "Telegram 채널",
-      "desc": "Telegram 채널 ‘{channel}’에서 새 버전과 프로젝트 소식을 받아볼 수 있습니다.",
-      "join": "채널 참여",
-      "copy": "링크 복사",
-      "link": "채널 링크"
     },
     "license": {
       "title": "라이선스",

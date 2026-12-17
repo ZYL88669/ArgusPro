@@ -5,8 +5,14 @@
 
 Windows x64 任务管理器与本机 IPv4 路由管理工具
 
-[下载便携版](https://github.com/ZYL88669/ArgusPro/releases) · [更新记录](changelog/zh-CN.md) · [上游项目](https://github.com/Ray-lea/Argus) · [许可证](LICENSE)
+[下载便携版](https://github.com/ZYL88669/ArgusPro/releases/latest) · [问题反馈](https://github.com/ZYL88669/ArgusPro/issues/new/choose) · [讨论区](https://github.com/ZYL88669/ArgusPro/discussions) · [更新记录](changelog/zh-CN.md) · [上游项目](https://github.com/Ray-lea/Argus) · [许可证](LICENSE)
 </div>
+
+## 下载和使用
+
+下载最新发行版的 Windows x64 ZIP，核对同一版本的 `SHA256SUMS.txt`，解压后运行 `ArgusPro.exe`。更新前请先退出托盘里的旧版本，并保留旧文件。已启用管理员启动或任务管理器替换时，请在设置中核对对应组件版本。
+
+在「关于」页点击「问题反馈」可打开本仓库的 GitHub Issues，使用问题和建议也可在讨论区交流。公开提交前请移除诊断信息中的个人数据和内部网络地址。
 
 ## 使用路由页
 
@@ -18,7 +24,7 @@ Windows x64 任务管理器与本机 IPv4 路由管理工具
 - F5 刷新。程序读取活动路由，并核对永久存储中的对应项。默认、直连、本机、广播和组播等受保护路由不可编辑。永久存储中未激活的条目不在列表内。
 - 变更可能中断连接。遇到错误请先刷新核对当前状态，避免重复应用。编辑不同目标时会先添加并验证新路由，再移除原路由。若原路由在此期间发生变化，两条路由可能同时保留。
 
-使用 Windows 自带的 Windows PowerShell 和 NetTCPIP 模块。列表显示的是路由记录，无法保证远端设备或服务可达。首次发布为独立便携版，请从本仓库的 Releases 下载更新。保留上游签名验证，不使用上游更新镜像。
+使用 Windows 自带的 Windows PowerShell 和 NetTCPIP 模块。列表显示的是路由记录，无法保证远端设备或服务可达。当前发布为独立便携版，请从本仓库的 Releases 下载更新。保留上游签名验证，不使用上游更新镜像。
 
 ## 构建和验证
 

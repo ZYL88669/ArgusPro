@@ -133,10 +133,7 @@ impl Desktop {
     /// The app and this build, then where to find help.
     fn about_overview(&mut self, narrow: bool, cx: &mut Context<Self>) -> AnyElement {
         let p = self.nav.palette;
-        let manifest = argus_app::config::manifest();
         let connected = self.held.privilege.get().is_some_and(service_connected);
-        let group = text(&manifest["community"], "group").to_owned();
-        let channel = text(&manifest["community"], "channel").to_owned();
         let line = |text: String| {
             div()
                 .mt(px(2.))
@@ -267,93 +264,6 @@ impl Desktop {
                         1800,
                     );
                     cx.notify();
-                }))
-                .into_any_element(),
-            ],
-        ));
-        let copy_group = group.clone();
-        cards.push(self.setting(
-            "community",
-            self.glyph("ChatIcon"),
-            label("settings.about.community.title"),
-            Some(tr!("settings.about.community.desc", group = group).into_any_element()),
-            None,
-            vec![
-                self.btn(
-                    "copy-community",
-                    label("settings.about.community.copy"),
-                    None,
-                    Tone::Plain,
-                )
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(copy_group.clone()));
-                    this.notify_toast_for(
-                        ToastKind::Success,
-                        tr!(
-                            "actions.copied",
-                            what = label("settings.about.community.number")
-                        ),
-                        1800,
-                    );
-                    cx.notify();
-                }))
-                .into_any_element(),
-                self.btn(
-                    "community",
-                    label("settings.about.community.join"),
-                    None,
-                    Tone::Accent,
-                )
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.request(
-                        crate::app_command::AppCommand::OpenCommunity,
-                        None,
-                        crate::app_command::RequestMeta::default(),
-                        window,
-                        cx,
-                    )
-                }))
-                .into_any_element(),
-            ],
-        ));
-        let channel_address = channel.trim_start_matches("https://").to_owned();
-        cards.push(self.setting(
-            "channel",
-            self.glyph("ChannelIcon"),
-            label("settings.about.channel.title"),
-            Some(tr!("settings.about.channel.desc", channel = channel_address).into_any_element()),
-            None,
-            vec![
-                self.btn(
-                    "copy-channel",
-                    label("settings.about.channel.copy"),
-                    None,
-                    Tone::Plain,
-                )
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(channel.clone()));
-                    this.notify_toast_for(
-                        ToastKind::Success,
-                        tr!("actions.copied", what = label("settings.about.channel.link")),
-                        1800,
-                    );
-                    cx.notify();
-                }))
-                .into_any_element(),
-                self.btn(
-                    "channel",
-                    label("settings.about.channel.join"),
-                    None,
-                    Tone::Accent,
-                )
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.request(
-                        crate::app_command::AppCommand::OpenChannel,
-                        None,
-                        crate::app_command::RequestMeta::default(),
-                        window,
-                        cx,
-                    )
                 }))
                 .into_any_element(),
             ],

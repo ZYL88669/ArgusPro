@@ -4,6 +4,14 @@
 
 User-visible changes in each Argus release. Versions follow [Semantic Versioning](https://semver.org/). This file is translated from the [Simplified Chinese changelog](zh-CN.md), entry for entry.
 
+## [0.8.2](https://github.com/ZYL88669/ArgusPro/compare/v0.8.1...v0.8.2) - 2026-12-17
+
+### Fixes
+
+- Fixed download, guide and changelog links in About. Feedback and discussions now open on the ArgusPro GitHub repository. Removed QQ and Telegram links.
+- Restored numeric input when adding or editing routes. Background refreshes no longer make the footer flicker.
+- Kept Next and Apply readable when hovering over them in route dialogs.
+
 ## [0.8.1](https://github.com/ZYL88669/ArgusPro/compare/v0.8.0...v0.8.1) - 2026-12-17
 
 ### Features

@@ -566,11 +566,11 @@
     "service": "Wird als Standardbenutzer ausgeführt. Der privilegierte Dienst ist verbunden und führt Aktionen aus, die Administratorrechte erfordern.",
     "standard": "Wird als Standardbenutzer ausgeführt. Informationen und Aktionen für einige Systemprozesse sind begrenzt.",
     "whatsNew": "Neuerungen",
-    "quit": "Argus beenden",
+    "quit": "ArgusPro beenden",
     "support": "Projekt und Support",
     "links": {
       "website": {
-        "title": "Argus-Website",
+        "title": "ArgusPro",
         "download": "Download",
         "guide": "Handbuch",
         "changelog": "Änderungen"
@@ -586,20 +586,6 @@
       "title": "Einführung",
       "desc": "Gehen Sie die wesentlichen Einstellungen und Tipps noch einmal durch.",
       "open": "Anleitung öffnen"
-    },
-    "community": {
-      "title": "Feedback und Community",
-      "desc": "Treten Sie der QQ-Gruppe {group} bei, um Probleme zu melden, Funktionen vorzuschlagen oder Erfahrungen auszutauschen (auf Chinesisch).",
-      "join": "QQ-Gruppe beitreten",
-      "copy": "Gruppennummer kopieren",
-      "number": "Gruppennummer"
-    },
-    "channel": {
-      "title": "Telegram-Kanal",
-      "desc": "Treten Sie dem Telegram-Kanal {channel} bei, um Neuigkeiten zu Versionen und zum Projekt zu erhalten.",
-      "join": "Kanal beitreten",
-      "copy": "Link kopieren",
-      "link": "Kanallink"
     },
     "license": {
       "title": "Lizenz",

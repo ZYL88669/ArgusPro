@@ -5,9 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        用于应用界面、安装程序、更新日志和官网的译文，简体中文为源文案。也可直接提交拉取请求修改 `locales/`，规则见[多语言说明](https://github.com/Ray-lea/Argus/blob/main/docs/development/i18n.md)。可使用中文或英文。
+        用于应用界面、安装程序、更新日志和官网的译文，简体中文为源文案。也可直接提交拉取请求修改 `locales/`，规则见[多语言说明](https://github.com/ZYL88669/ArgusPro/blob/arguspro/docs/development/i18n.md)。可使用中文或英文。
 
-        Use this form for the text in the app, the installer, the changelog and the website. Simplified Chinese is the source text. You can also send a pull request that changes `locales/`. Refer to the [localization guide](https://github.com/Ray-lea/Argus/blob/main/docs/development/i18n.md) (in Chinese). Write in Chinese or English.
+        Use this form for the text in the app, the installer, the changelog and the website. Simplified Chinese is the source text. You can also send a pull request that changes `locales/`. Refer to the [localization guide](https://github.com/ZYL88669/ArgusPro/blob/arguspro/docs/development/i18n.md) (in Chinese). Write in Chinese or English.
   - type: dropdown
     id: language
     attributes:

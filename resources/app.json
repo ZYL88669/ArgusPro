@@ -1,15 +1,10 @@
 {
   "productName": "ArgusPro",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "identifier": "io.github.zyl88669.arguspro",
   "publisher": "Argus contributors",
   "copyright": "© 2026 Argus contributors",
   "homepage": "https://github.com/ZYL88669/ArgusPro",
-  "community": {
-    "url": "https://qm.qq.com/q/97YqJAQRNK",
-    "group": "453803497",
-    "channel": "https://t.me/argustask"
-  },
   "window": {
     "width": 1000,
     "height": 680,

@@ -572,11 +572,11 @@
     "service": "Ejecutándose como usuario estándar. El servicio privilegiado está conectado y realiza acciones que necesitan derechos de administrador.",
     "standard": "Ejecutándose como usuario estándar. La información y las acciones para algunos procesos del sistema son limitadas.",
     "whatsNew": "Novedades",
-    "quit": "Salir de Argus",
+    "quit": "Salir de ArgusPro",
     "support": "Proyecto y soporte",
     "links": {
       "website": {
-        "title": "Sitio web de Argus",
+        "title": "ArgusPro",
         "download": "Descargar",
         "guide": "Guía de uso",
         "changelog": "Cambios"
@@ -592,20 +592,6 @@
       "title": "Guía de bienvenida",
       "desc": "Revise nuevamente las configuraciones y consejos esenciales.",
       "open": "Abrir guía"
-    },
-    "community": {
-      "title": "Comentarios y comunidad",
-      "desc": "Únase al grupo de QQ {group} para comunicar problemas, proponer funciones o compartir experiencias con otros usuarios (en chino).",
-      "join": "Unirse al grupo de QQ",
-      "copy": "Copiar número de grupo",
-      "number": "número de grupo"
-    },
-    "channel": {
-      "title": "Canal de Telegram",
-      "desc": "Únase al canal de Telegram {channel} para recibir novedades de las versiones y del proyecto.",
-      "join": "Unirse al canal",
-      "copy": "Copiar enlace",
-      "link": "enlace del canal"
     },
     "license": {
       "title": "Licencia",

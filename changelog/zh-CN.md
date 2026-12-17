@@ -4,6 +4,14 @@
 
 Argus 各版本的用户可见变更。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)；本文件由 `pnpm release` 根据 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/) 提交信息生成，发布说明取自对应条目，其他语言的版本由本文件逐条翻译而来。
 
+## [0.8.2](https://github.com/ZYL88669/ArgusPro/compare/v0.8.1...v0.8.2) - 2026-12-17
+
+### 修复
+
+- 修复「关于」页的下载、指南和更新日志链接。问题反馈与讨论转到 ArgusPro 的 GitHub 仓库，移除 QQ 群和 Telegram 频道入口。
+- 修复添加或编辑路由时无法输入数字的问题，后台刷新时不再反复切换底部提示。
+- 修复路由弹窗中「下一步」和「应用」按钮悬停时文字难以辨认的问题。
+
 ## [0.8.1](https://github.com/ZYL88669/ArgusPro/compare/v0.8.0...v0.8.1) - 2026-12-17
 
 ### 新功能

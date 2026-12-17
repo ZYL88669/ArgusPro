@@ -67,8 +67,7 @@ pub fn open_repository() -> Result<(), String> {
     app_commands::open_repository(&HostShellPort(None), updater::REPO)
 }
 
-/// Opens the website's download page in the interface language: where a
-/// portable copy is sent for the installer.
+/// Opens the latest ArgusPro release.
 pub fn open_download_page() -> Result<(), String> {
     app_commands::open_download_page(&HostShellPort(None))
 }
@@ -78,18 +77,7 @@ pub fn open_project_page(page: String) -> Result<(), String> {
     app_commands::open_project_page(&HostShellPort(None), updater::REPO, page)
 }
 
-/// Opens the newest release on GitHub, with the installer among its files.
+/// Opens the newest release on GitHub.
 pub fn open_latest_release() -> Result<(), String> {
     app_commands::open_latest_release(&HostShellPort(None), updater::REPO)
-}
-
-/// Opens the group invitation in the default browser, which hands it to QQ.
-pub fn open_community() -> Result<(), String> {
-    app_commands::open_community(&HostShellPort(None))
-}
-
-/// Opens the Telegram channel in the default browser, which offers to hand it
-/// to Telegram.
-pub fn open_channel() -> Result<(), String> {
-    app_commands::open_channel(&HostShellPort(None))
 }

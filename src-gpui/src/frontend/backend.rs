@@ -1522,12 +1522,15 @@ impl Desktop {
             cx.stop_propagation();
             return;
         }
-        if self.nav.page == Page::Routes
-            && self.overlay.modal.is_none()
-            && self.route_key(key, window, cx)
-        {
-            cx.stop_propagation();
-            return;
+        if self.nav.page == Page::Routes && self.overlay.modal.is_none() {
+            if self.route_key(key, window, cx) {
+                cx.stop_propagation();
+                return;
+            }
+            // Skip page shortcuts, but let Windows translate keys into text for the editor.
+            if self.routes.dialog_open() {
+                return;
+            }
         }
         if self.nav.page == Page::History
             && self.overlay.modal.is_none()
