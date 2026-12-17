@@ -109,10 +109,10 @@ impl Change {
         if self.before.is_none() && self.after.is_none() {
             return Err("invalid");
         }
-        if let Some(old) = &self.before {
-            if !s.editable(old) || !s.rows.contains(old) {
-                return Err("stale");
-            }
+        if let Some(old) = &self.before
+            && (!s.editable(old) || !s.rows.contains(old))
+        {
+            return Err("stale");
         }
         if let Some(r) = &self.after {
             if !s.editable(r) || !(1..=9999).contains(&r.metric) {

@@ -8,8 +8,12 @@ pub(super) enum Mode {
     Off,
 }
 impl Mode {
-    pub fn parse(value: &str) -> Self {
-        match value {
+    pub fn preference(value: Option<&str>, legacy: Option<bool>) -> Self {
+        match value.unwrap_or(if legacy == Some(false) {
+            "off"
+        } else {
+            "fluid"
+        }) {
             "balanced" => Self::Balanced,
             "pixel" => Self::Pixel,
             "off" => Self::Off,
@@ -106,6 +110,26 @@ pub(super) fn frame_period(mode: Mode, refresh: Option<Duration>) -> Duration {
 mod tests {
     use super::{Clock, Mode};
     use std::time::{Duration, Instant};
+    #[test]
+    fn curves_glide_between_samples_unless_explicitly_disabled() {
+        let now = Instant::now();
+        let mut clock = Clock::new(Mode::preference(None, None));
+        clock.accept(10000., 1000., now, 10000.);
+        for ms in 0..1000 {
+            let t = now + Duration::from_millis(ms);
+            assert!((clock.end(t + Duration::from_millis(1)) - clock.end(t) - 1.).abs() < 0.001);
+        }
+        clock.set_paused(true);
+        assert_eq!(clock.end(now), clock.end(now + Duration::from_secs(1)));
+        clock.set_paused(false);
+        clock.mode = Mode::preference(None, Some(false));
+        assert_eq!(clock.end(now), 10000.);
+        assert!(!clock.moving());
+        assert_eq!(Mode::preference(Some("off"), Some(true)), Mode::Off);
+        assert_eq!(Mode::preference(Some("fluid"), Some(false)), Mode::Fluid);
+        assert_eq!(Mode::preference(Some("balanced"), None), Mode::Balanced);
+        assert_eq!(Mode::preference(Some("pixel"), None), Mode::Pixel);
+    }
     #[test]
     fn receipt_bursts_do_not_compress_capture_time() {
         let now = Instant::now();

@@ -7,11 +7,7 @@
 //! its right neighbour and the newest enters at the right, so a sample keeps
 //! its dots, their size and their colours all the way to the left.
 //!
-//! On the about page the page only reserves the room (`placeholder`); a layer
-//! of its own above the desktop draws the dots (`HundredLayer`, beside the
-//! chart layer and under the dialogs), so the intro's frames and each new
-//! sample redraw that layer, not the page. The onboarding's first step draws
-//! them in place (`hundred`).
+//! The onboarding's first step draws the dots in place.
 use super::*;
 
 /// The intro, in milliseconds from when the dots appear: the A stands,
@@ -20,8 +16,6 @@ const FORMED: f32 = 560.;
 const LIT: (f32, f32) = (440., 720.);
 const TURN: f32 = 860.;
 const TURNED: f32 = 1560.;
-/// The dots' size on the about page.
-const ABOUT_SIZE: f32 = 72.;
 /// The radii, of the pitch: the A's dots, the rest of the lattice and every
 /// dot of the chart.
 const BIG: f32 = 0.43;
@@ -246,109 +240,6 @@ pub(super) fn hundred(
     )
     .size(px(size))
     .flex_shrink_0()
-}
-
-/// Where the about page left room for the dots, written as it lays out and
-/// read by the layer that draws them.
-#[derive(Default)]
-pub(super) struct Place {
-    /// The room, before the page's own movement (`Desktop::page_shift`).
-    bounds: Option<Bounds<Pixels>>,
-    /// What of the page shows (its scrolling clips it).
-    mask: Option<ContentMask<Pixels>>,
-    /// The page opening that laid it out (`Desktop::page_epoch`).
-    epoch: Option<u64>,
-    /// When that opening showed the dots: the intro starts there.
-    shown: Option<Instant>,
-}
-
-/// The room for the dots on the about page; a new opening of the page plays
-/// the intro again.
-pub(super) fn placeholder(place: Rc<RefCell<Place>>, epoch: u64) -> impl IntoElement {
-    canvas(
-        move |bounds, window, _| {
-            let mut place = place.borrow_mut();
-            place.bounds = Some(bounds);
-            place.mask = Some(window.content_mask());
-            if place.epoch != Some(epoch) {
-                place.epoch = Some(epoch);
-                place.shown = Some(Instant::now());
-            }
-        },
-        |_, _, _, _| {},
-    )
-    .size(px(ABOUT_SIZE))
-    .flex_shrink_0()
-}
-
-/// Draws the about page's dots above the desktop, where the page left room.
-/// It renders with every frame of the window, so a new sample (which redraws
-/// the status bar) reaches it without redrawing the page.
-pub(super) struct HundredLayer {
-    desktop: WeakEntity<Desktop>,
-    place: Rc<RefCell<Place>>,
-    shift: Rc<Cell<Point<Pixels>>>,
-}
-
-impl HundredLayer {
-    pub(super) fn new(
-        desktop: WeakEntity<Desktop>,
-        place: Rc<RefCell<Place>>,
-        shift: Rc<Cell<Point<Pixels>>>,
-    ) -> Self {
-        Self {
-            desktop,
-            place,
-            shift,
-        }
-    }
-}
-
-impl Render for HundredLayer {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let layer = div().absolute().inset_0();
-        let Some(desktop) = self.desktop.upgrade() else {
-            return layer;
-        };
-        let desktop = desktop.read(cx);
-        // Only while the about page that left the room is the one shown.
-        let shown = {
-            let place = self.place.borrow();
-            match place.shown {
-                Some(shown)
-                    if desktop.nav.page == Page::About
-                        && place.epoch == Some(desktop.nav.page_epoch) =>
-                {
-                    shown
-                }
-                _ => return layer,
-            }
-        };
-        let frame = frame(desktop, shown, cx);
-        if frame.moving() {
-            window.request_animation_frame();
-        }
-        let (place, shift) = (self.place.clone(), self.shift.clone());
-        layer.child(
-            canvas(
-                |_, _, _| {},
-                move |_, _, window, _| {
-                    let place = place.borrow();
-                    let (Some(bounds), Some(mask)) = (place.bounds, place.mask) else {
-                        return;
-                    };
-                    // Where the page is drawn, within what of it shows.
-                    let shift = shift.get();
-                    let bounds = Bounds::new(bounds.origin + shift, bounds.size);
-                    let mask = ContentMask {
-                        bounds: Bounds::new(mask.bounds.origin + shift, mask.bounds.size),
-                    };
-                    window.with_content_mask(Some(mask), |window| frame.paint(bounds, window));
-                },
-            )
-            .size_full(),
-        )
-    }
 }
 
 #[cfg(test)]

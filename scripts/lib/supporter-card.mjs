@@ -25,7 +25,7 @@ const KO = "'Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR','Noto Sans 
 
 // One entry per README, in the order of the language links at their top.
 export const readmes = [
-  { lang: "zh-CN", file: "README.md", tier: "项目支持 & 特别致谢", thanks: "感谢对 Argus 持续开发的支持", cjk: SC },
+  { lang: "zh-CN", file: "README.upstream.md", tier: "项目支持 & 特别致谢", thanks: "感谢对 Argus 持续开发的支持", cjk: SC },
   { lang: "zh-TW", file: "readme/README.zh-TW.md", tier: "專案支持 & 特別致謝", thanks: "感謝對 Argus 持續開發的支持", cjk: TC },
   { lang: "en", file: "readme/README.en.md", tier: "Project support & special thanks", thanks: "Thank you for supporting the ongoing work on Argus", cjk: SC },
   { lang: "es", file: "readme/README.es.md", tier: "Apoyo al proyecto & agradecimiento especial", thanks: "Gracias por apoyar el desarrollo continuo de Argus", cjk: SC },

@@ -154,7 +154,7 @@ impl Desktop {
         self.perf.history.reveal_moving = false;
         if self.perf.history.follow
             && self.perf.history.fading.is_none()
-            && !self.history_flowing(cx)
+            && !self.history_flowing()
             && let Some(points) = drawn.as_mut().filter(|points| points.bucket > SECOND)
         {
             let motion = self.history_motion(cx);

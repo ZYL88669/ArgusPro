@@ -35,7 +35,7 @@ test("a README without the feature table stops the build rather than leaving the
 
 test("every README's feature table names demos that exist", () => {
   const readmes = [
-    "README.md",
+    "README.upstream.md",
     ...readdirSync(join(root, "readme"))
       .filter((name) => /^README\.[\w-]+\.md$/.test(name))
       .map((name) => "readme/" + name),

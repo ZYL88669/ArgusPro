@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const workflow = readFileSync(new URL("../../.github/workflows/release.yml", import.meta.url), "utf8");
+const workflow = readFileSync(new URL("../../.github/upstream-workflows/release.yml", import.meta.url), "utf8");
 
 // The update signing secrets, as GitHub expressions name them: `secrets.NAME`
 // or `secrets['NAME']`, in any case.

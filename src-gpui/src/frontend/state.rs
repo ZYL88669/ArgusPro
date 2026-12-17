@@ -123,8 +123,6 @@ pub(in crate::frontend) struct PerformanceState {
     pub watch_generation: Option<u64>,
     /// When the watch was last asked for its status, Unix ms.
     pub watch_query_at: Option<i64>,
-    /// Where the About page left room for the hundred dots (`hundred`).
-    pub hundred_place: Rc<RefCell<hundred::Place>>,
 }
 
 /// What a fixture run keeps in place of an effect on the system, or is told

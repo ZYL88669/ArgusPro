@@ -68,7 +68,7 @@ test("a change to a package held to compile off Windows lints all of them for a 
     assert(!names(plan([file], { ui: false })).includes("portable clippy"), file);
   // `pnpm check:portable` and the workflow's step lint the same packages for the same target.
   const script = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).scripts["check:portable"];
-  const workflow = readFileSync(join(root, ".github/workflows/check.yml"), "utf8");
+  const workflow = readFileSync(join(root, ".github/upstream-workflows/check.yml"), "utf8");
   const step = /^ +run: (cargo clippy --target aarch64-apple-darwin .*)$/m.exec(workflow)?.[1];
   assert(step, "check.yml has no step for the macOS target");
   for (const command of [script, step])

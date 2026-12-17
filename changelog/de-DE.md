@@ -4,6 +4,16 @@
 
 Für Benutzer sichtbare Änderungen der einzelnen Argus-Versionen. Die Versionsnummern folgen der [semantischen Versionierung](https://semver.org/lang/de/). Diese Datei ist eine Übersetzung des [vereinfachten chinesischen Änderungsprotokolls](zh-CN.md) und entspricht ihm Eintrag für Eintrag.
 
+## [0.8.3](https://github.com/ZYL88669/ArgusPro/compare/v0.8.2...v0.8.3) - 2026-12-17
+
+### Neue Funktionen
+
+- Die optionale App-Routing-Funktion weist mehreren Programmen einen gemeinsamen Netzwerkadapter zu. EXE-Dateien, Ordner mit Unterordnern oder System-Apps auswählen. Standardmäßig deaktiviert und nur bei Bedarf geladen.
+
+### Fehlerbehebungen
+
+- Live-Diagramme laufen wieder flüssig. Die Infoseite zeigt das ArgusPro-Symbol.
+
 ## [0.8.2](https://github.com/ZYL88669/ArgusPro/compare/v0.8.1...v0.8.2) - 2026-12-17
 
 ### Fehlerbehebungen

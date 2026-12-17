@@ -18,7 +18,7 @@
 
 ### check
 
-[`check.yml`](../../.github/workflows/check.yml) 在拉取请求时运行，nightly 与发布时分别由 `nightly.yml`、`release.yml` 调用；也可在 Actions 页面手动运行，或运行 `gh workflow run check.yml`。检查的内容：
+[`check.yml`](../../.github/upstream-workflows/check.yml) 在拉取请求时运行，nightly 与发布时分别由 `nightly.yml`、`release.yml` 调用；也可在 Actions 页面手动运行，或运行 `gh workflow run check.yml`。检查的内容：
 
 - 提交信息的格式，仅在拉取请求中检查，包括拉取请求的标题
 - 依赖的安全审计：`pnpm audit --audit-level low` 与 `cargo audit`
@@ -29,11 +29,11 @@
 
 ### package
 
-[`package.yml`](../../.github/workflows/package.yml) 可手动运行（`gh workflow run package.yml -f arch=arm64`），也由 nightly 调用。工作流在 `windows-11-arm` 或 `windows-latest` 上直接构建未签名的测试安装包与免安装程序，执行静默安装／卸载冒烟检查，并上传制品；不附带测试证书，也不发布 Release。
+[`package.yml`](../../.github/upstream-workflows/package.yml) 可手动运行（`gh workflow run package.yml -f arch=arm64`），也由 nightly 调用。工作流在 `windows-11-arm` 或 `windows-latest` 上直接构建未签名的测试安装包与免安装程序，执行静默安装／卸载冒烟检查，并上传制品；不附带测试证书，也不发布 Release。
 
 ### nightly
 
-[`nightly.yml`](../../.github/workflows/nightly.yml) 每天 18:23 UTC（北京时间 02:23）运行，也可用 `gh workflow run nightly.yml` 手动运行。推送到 `main` 不触发检查，nightly 每天在 `main` 上补跑一次。
+[`nightly.yml`](../../.github/upstream-workflows/nightly.yml) 每天 18:23 UTC（北京时间 02:23）运行，也可用 `gh workflow run nightly.yml` 手动运行。推送到 `main` 不触发检查，nightly 每天在 `main` 上补跑一次。
 
 nightly 还运行会改动机器、只能在一次性环境里做的检查：托管运行器的每个任务用完即弃，以管理员身份运行，并关闭了 UAC。
 
@@ -110,7 +110,7 @@ node scripts/live-tests.mjs [组名…]   # --list 列出各组
 
 ### release
 
-[`release.yml`](../../.github/workflows/release.yml) 在推送 `v*` 标签后运行，内容如下：
+[`release.yml`](../../.github/upstream-workflows/release.yml) 在推送 `v*` 标签后运行，内容如下：
 
 - 核对标签、版本号、`changelog/zh-CN.md`、其他语言已译完的条目与更新公钥，并确认标签在 `main` 上。
 - 运行 `check.yml` 的检查。
@@ -123,7 +123,7 @@ node scripts/live-tests.mjs [组名…]   # --list 列出各组
 
 ### website
 
-[`website.yml`](../../.github/workflows/website.yml) 可对 `main` 手动运行，也在发布完成后由 `release.yml` 调用。工作流以已发布的稳定版构建文档和下载页，同步两条更新清单，再逐项校验公网下载、更新清单、官网页面和域名跳转。配置见[官网与发行镜像](website.md)。
+[`website.yml`](../../.github/upstream-workflows/website.yml) 可对 `main` 手动运行，也在发布完成后由 `release.yml` 调用。工作流以已发布的稳定版构建文档和下载页，同步两条更新清单，再逐项校验公网下载、更新清单、官网页面和域名跳转。配置见[官网与发行镜像](website.md)。
 
 ## 提交信息
 
@@ -504,7 +504,7 @@ GitHub Release 包含以下文件：
 
 下载文件说明以对照表逐项比较推荐的 `setup` 安装版与免安装 EXE，包括使用方式、版本更新、快捷方式与卸载入口，以及特权服务和任务管理器替换的同步方式。正式版与预发布版共用此生成入口；应用内更新内容继续取自更新日志的版本条目。
 
-GitHub Release 正文还包含中英文[代码签名策略](../../README.md#code-signing-policy)链接。
+GitHub Release 正文还包含中英文[代码签名策略](../../README.upstream.md#code-signing-policy)链接。
 
 ## 更新签名密钥
 

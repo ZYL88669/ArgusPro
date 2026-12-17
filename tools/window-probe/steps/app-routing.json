@@ -1,0 +1,426 @@
+{
+  "about": "App routing UI. Uses isolated test mode, never starts a driver or changes the network.",
+  "window": [
+    1152,
+    720
+  ],
+  "steps": [
+    {
+      "control": {
+        "page": "routes",
+        "theme": "light",
+        "motion": "off",
+        "uiMotion": "off",
+        "pointerOutside": true
+      },
+      "wait": 700,
+      "capture": "routes"
+    },
+    {
+      "control": {
+        "clickAnchor": "seg:route-tabs:1"
+      },
+      "wait": 430,
+      "capture": "split"
+    },
+    {
+      "control": {
+        "keys": [
+          "insert"
+        ]
+      },
+      "wait": 540,
+      "capture": "editor"
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            570,
+            326
+          ],
+          "event": "down"
+        }
+      },
+      "wait": 110
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            570,
+            326
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 480,
+      "capture": "folder",
+      "inspect": "layout",
+      "label": "folder"
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            798,
+            280
+          ],
+          "event": "down"
+        }
+      },
+      "wait": 110
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            798,
+            280
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 480,
+      "capture": "found",
+      "inspect": "layout",
+      "label": "found"
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            756,
+            206
+          ],
+          "event": "down"
+        }
+      },
+      "wait": 110
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            756,
+            206
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 480,
+      "capture": "exclude",
+      "inspect": "layout",
+      "label": "exclude"
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            760,
+            129
+          ],
+          "event": "down"
+        }
+      },
+      "wait": 110
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            760,
+            129
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 480,
+      "capture": "system",
+      "inspect": "layout",
+      "label": "system"
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            337,
+            238
+          ],
+          "event": "down"
+        }
+      },
+      "wait": 110
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            337,
+            238
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 480,
+      "capture": "sys-all",
+      "inspect": "layout",
+      "label": "sys-all"
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            568,
+            163
+          ],
+          "event": "down"
+        }
+      },
+      "wait": 110
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            568,
+            163
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 480,
+      "capture": "folder-again",
+      "inspect": "layout",
+      "label": "folder-again"
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            475,
+            628
+          ],
+          "event": "down"
+        }
+      },
+      "wait": 110
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            475,
+            628
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 480,
+      "capture": "next",
+      "inspect": "layout",
+      "label": "next"
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            470,
+            570
+          ],
+          "event": "down"
+        }
+      },
+      "wait": 110
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            470,
+            570
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 480,
+      "capture": "saved",
+      "inspect": "layout",
+      "label": "saved",
+      "expect": {
+        "appRouting.count": 1,
+        "appRouting.enabled": 1,
+        "appRouting.loaded": false,
+        "appRouting.editor": false,
+        "appRouting.programs": 3
+      }
+    },
+    {
+      "control": {
+        "keys": [
+          "insert"
+        ]
+      },
+      "wait": 360
+    },
+    {
+      "control": {
+        "formValues": {
+          "routingExe": "C:\\Sample\\Helper.exe"
+        }
+      },
+      "wait": 360
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            450,
+            430
+          ],
+          "event": "down"
+        }
+      },
+      "wait": 110
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            450,
+            430
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 360,
+      "inspect": "layout",
+      "expect": {
+        "appRouting.count": 1,
+        "appRouting.error": "duplicate"
+      },
+      "label": "duplicate",
+      "capture": "duplicate"
+    },
+    {
+      "control": {
+        "keys": [
+          "escape"
+        ]
+      },
+      "wait": 360
+    },
+    {
+      "control": {
+        "clickAnchor": "rule-on-0"
+      },
+      "wait": 360,
+      "inspect": "layout",
+      "expect": {
+        "appRouting.count": 1,
+        "appRouting.enabled": 0
+      },
+      "label": "disabled",
+      "capture": "disabled"
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            1109,
+            218
+          ],
+          "event": "down"
+        }
+      },
+      "wait": 110
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            1109,
+            218
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 360,
+      "inspect": "layout",
+      "expect": {
+        "appRouting.editor": true
+      },
+      "label": "edit",
+      "capture": "edit"
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            378,
+            574
+          ],
+          "event": "down"
+        }
+      },
+      "wait": 110
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            378,
+            574
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 360,
+      "capture": "delete"
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            472,
+            397
+          ],
+          "event": "down"
+        }
+      },
+      "wait": 110
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            472,
+            397
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 360,
+      "inspect": "layout",
+      "expect": {
+        "appRouting.count": 0,
+        "appRouting.editor": false
+      },
+      "label": "deleted",
+      "capture": "deleted"
+    },
+    {
+      "control": {
+        "clickAnchor": "seg:route-tabs:0"
+      },
+      "wait": 360,
+      "inspect": "layout",
+      "expect": {
+        "appRouting.tab": false,
+        "appRouting.loaded": false
+      },
+      "label": "back",
+      "capture": "back"
+    }
+  ]
+}

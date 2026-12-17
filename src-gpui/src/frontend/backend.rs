@@ -675,6 +675,7 @@ impl Desktop {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.split_health(cx);
         self.charts.clock.borrow_mut().accept(
             snapshot.timestamp as f64,
             self.interval as f64,
@@ -915,6 +916,7 @@ impl Desktop {
         match self.nav.page {
             Page::Services => "services.search",
             Page::Startup => "startup.search",
+            Page::Routes if self.split.tab => "shell.appRouting.search",
             Page::Routes => "shell.routeSearch",
             Page::Network => "connections.search",
             _ => "shell.search.processes",
@@ -1161,6 +1163,7 @@ impl Desktop {
                     .insert(self.nav.page, self.process.query.clone());
                 if page != Page::Routes {
                     self.routes.close();
+                    self.split.close();
                 }
                 self.nav.page = page;
                 self.table_chrome.table = self
@@ -1528,7 +1531,7 @@ impl Desktop {
                 return;
             }
             // Skip page shortcuts, but let Windows translate keys into text for the editor.
-            if self.routes.dialog_open() {
+            if self.routes.dialog_open() || self.split.dialog() {
                 return;
             }
         }

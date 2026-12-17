@@ -4,6 +4,16 @@
 
 Argus 各版本的用户可见变更。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)；本文件由 `pnpm release` 根据 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/) 提交信息生成，发布说明取自对应条目，其他语言的版本由本文件逐条翻译而来。
 
+## [0.8.3](https://github.com/ZYL88669/ArgusPro/compare/v0.8.2...v0.8.3) - 2026-12-17
+
+### 新功能
+
+- 「路由」页新增可选的应用分流。可多选 EXE、递归扫描文件夹或选择系统应用，让多个程序共用一个出口网卡。分流默认关闭，按需加载。
+
+### 修复
+
+- 恢复实时曲线的连续滚动，并将「关于」页的主图标换为 ArgusPro 图标。
+
 ## [0.8.2](https://github.com/ZYL88669/ArgusPro/compare/v0.8.1...v0.8.2) - 2026-12-17
 
 ### 修复

@@ -4,6 +4,16 @@
 
 User-visible changes in each Argus release. Versions follow [Semantic Versioning](https://semver.org/). This file is translated from the [Simplified Chinese changelog](zh-CN.md), entry for entry.
 
+## [0.8.3](https://github.com/ZYL88669/ArgusPro/compare/v0.8.2...v0.8.3) - 2026-12-17
+
+### Features
+
+- Optional app routing lets multiple programs share an outgoing adapter. Select EXE files, scan a folder including subfolders, or choose system apps. Routing is off by default and loads on demand.
+
+### Fixes
+
+- Restored smooth scrolling in live charts and updated the main icon on the About page.
+
 ## [0.8.2](https://github.com/ZYL88669/ArgusPro/compare/v0.8.1...v0.8.2) - 2026-12-17
 
 ### Fixes

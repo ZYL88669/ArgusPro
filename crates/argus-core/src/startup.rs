@@ -5,6 +5,8 @@
 #[cfg(windows)]
 mod packaged;
 #[cfg(windows)]
+pub use packaged::{PackageApp, package_apps};
+#[cfg(windows)]
 mod scheduled;
 
 use serde::{Deserialize, Serialize};

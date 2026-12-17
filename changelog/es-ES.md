@@ -4,6 +4,16 @@
 
 Cambios visibles para el usuario en cada versión de Argus. La numeración sigue el [versionado semántico](https://semver.org/lang/es/). Este archivo es una traducción del [registro de cambios en chino simplificado](zh-CN.md), con correspondencia entrada por entrada.
 
+## [0.8.3](https://github.com/ZYL88669/ArgusPro/compare/v0.8.2...v0.8.3) - 2026-12-17
+
+### Nuevas funciones
+
+- El enrutamiento opcional permite asignar un adaptador de salida a varios programas. Selecciona archivos EXE, una carpeta con subcarpetas o aplicaciones del sistema. Está desactivado por defecto y se carga bajo demanda.
+
+### Correcciones
+
+- Los gráficos en tiempo real vuelven a desplazarse con fluidez. Se actualizó el icono de Acerca de.
+
 ## [0.8.2](https://github.com/ZYL88669/ArgusPro/compare/v0.8.1...v0.8.2) - 2026-12-17
 
 ### Correcciones

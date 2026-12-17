@@ -2229,6 +2229,7 @@ impl Render for Desktop {
                     )
                     .child(footer),
             );
+        let split_overlay = self.split_overlay(window, cx);
         let overlays = self.render_overlays(window, cx);
         let composer = self.search_composer(window, cx);
         self.schedule_chart_tick(window, cx);
@@ -2274,6 +2275,7 @@ impl Render for Desktop {
                 )
             })
             .child(body)
+            .children(split_overlay)
             .children(overlays)
             .children(self.route_overlay(cx));
         if let Some(render_started) = render_started {

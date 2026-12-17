@@ -4,6 +4,16 @@
 
 Modifications visibles par les utilisateurs dans chaque version d’Argus. Les numéros de version suivent la [gestion sémantique de version](https://semver.org/lang/fr/). Ce fichier est traduit du [journal des modifications en chinois simplifié](zh-CN.md), auquel il correspond entrée par entrée.
 
+## [0.8.3](https://github.com/ZYL88669/ArgusPro/compare/v0.8.2...v0.8.3) - 2026-12-17
+
+### Nouvelles fonctionnalités
+
+- Le routage facultatif permet de choisir une même interface de sortie pour plusieurs programmes. Sélectionnez des fichiers EXE, un dossier avec ses sous-dossiers ou des applications système. Désactivé par défaut, le module se charge à la demande.
+
+### Corrections
+
+- Le défilement des graphiques en temps réel est de nouveau fluide. La page À propos affiche l’icône ArgusPro.
+
 ## [0.8.2](https://github.com/ZYL88669/ArgusPro/compare/v0.8.1...v0.8.2) - 2026-12-17
 
 ### Corrections

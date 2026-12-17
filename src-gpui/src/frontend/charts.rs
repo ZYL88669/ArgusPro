@@ -1955,17 +1955,11 @@ impl Desktop {
                 .get::<Option<bool>>("motion.window", None)
                 .unwrap_or(system),
         );
-        let saved = self
-            .prefs
-            .get::<Option<String>>("motion.chartMode", None)
-            .or_else(|| {
-                (self.prefs.get::<Option<bool>>("motion.charts", None) == Some(false))
-                    .then(|| "off".into())
-            });
-        self.charts.clock.borrow_mut().mode = motion::Mode::parse(
-            saved
-                .as_deref()
-                .unwrap_or(if system { "fluid" } else { "off" }),
+        // Sampling is independent of Windows' decorative UI animations.
+        let mode = self.prefs.get::<Option<String>>("motion.chartMode", None);
+        self.charts.clock.borrow_mut().mode = motion::Mode::preference(
+            mode.as_deref(),
+            self.prefs.get::<Option<bool>>("motion.charts", None),
         );
         if self.options.fixture.is_some() && !self.fixture_samples {
             self.charts.clock.borrow_mut().set_paused(true);

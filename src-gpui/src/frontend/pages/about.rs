@@ -155,8 +155,7 @@ impl Desktop {
             .border_color(p.stroke)
             .rounded(px(8.))
             .bg(p.layer);
-        // The hundred dots: drawn by their own layer (`hundred`).
-        let mark = hundred::placeholder(self.perf.hundred_place.clone(), self.nav.page_epoch);
+        let mark = widgets::logo(72.);
         let details = div()
             .when(!narrow, |d| d.flex_1())
             .min_w_0()

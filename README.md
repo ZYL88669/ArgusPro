@@ -3,10 +3,14 @@
 
 # ArgusPro
 
-Windows x64 任务管理器与本机 IPv4 路由管理工具
+Windows x64 任务管理器、IPv4 路由管理与可选的应用分流工具
 
 [下载便携版](https://github.com/ZYL88669/ArgusPro/releases/latest) · [问题反馈](https://github.com/ZYL88669/ArgusPro/issues/new/choose) · [讨论区](https://github.com/ZYL88669/ArgusPro/discussions) · [更新记录](changelog/zh-CN.md) · [上游项目](https://github.com/Ray-lea/Argus) · [许可证](LICENSE)
 </div>
+
+## 应用分流（实验性）
+
+从发行版下载带分流组件的压缩包，完整解压后打开「路由 → 应用分流」。可多选 EXE、递归扫描文件夹或选择 Windows 系统应用，为同组程序指定出口网卡。主开关默认关闭，开启需要管理员权限。基础包可以编辑规则，不含驱动。详见[使用范围、限制和构建方法](tools/app-routing/README.md)。
 
 ## 下载和使用
 

@@ -98,6 +98,13 @@ impl Form {
 }
 impl Desktop {
     pub(super) fn route_key(&mut self, key: &str, w: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.split.dialog() {
+            if key == "escape" && self.overlay.select.is_none() {
+                self.split_cancel(w, cx);
+                return true;
+            }
+            return false;
+        }
         if self.routes.dialog_open() {
             if key == "escape" {
                 if self.routes.confirm.take().is_none() || self.routes.form.is_none() {
@@ -124,7 +131,7 @@ impl Desktop {
         true
     }
     pub(super) fn route_refresh(&mut self, cx: &mut Context<Self>) {
-        if self.routes.busy || self.routes.dialog_open() {
+        if self.split.tab || self.routes.busy || self.routes.dialog_open() {
             return;
         }
         if self.options.test || self.options.fixture.is_some() {
@@ -282,11 +289,26 @@ impl Desktop {
         cx.notify()
     }
     pub(super) fn route_action(&mut self, action: u8, w: &mut Window, cx: &mut Context<Self>) {
-        if self.nav.page != Page::Routes
-            || self.routes.busy
-            || self.routes.form.is_some()
-            || self.routes.confirm.is_some()
-        {
+        if self.nav.page != Page::Routes || self.split.dialog() || self.routes.dialog_open() {
+            return;
+        }
+        if matches!(action, 8 | 9) {
+            self.split.tab = action == 9;
+            if self.split.tab {
+                self.split_init()
+            } else {
+                self.route_refresh(cx)
+            }
+            cx.notify();
+            return;
+        }
+        if self.split.tab {
+            if action == 1 {
+                self.split_edit(None, w, cx)
+            }
+            return;
+        }
+        if self.routes.busy || self.routes.form.is_some() || self.routes.confirm.is_some() {
             return;
         }
         let row = self.routes.selected.clone();
@@ -351,6 +373,35 @@ impl Desktop {
             .accessibility_label(title.clone())
             .tooltip(move |w, cx| widgets::tooltip(title.to_owned(), w, cx))
         };
+        let tabs = self.segments(
+            "route-tabs",
+            vec![
+                (
+                    label("shell.appRouting.routes"),
+                    None,
+                    FrontendAction::Route(8),
+                    !self.split.tab,
+                ),
+                (
+                    label("shell.appRouting.apps"),
+                    None,
+                    FrontendAction::Route(9),
+                    self.split.tab,
+                ),
+            ],
+            cx,
+        );
+        let toolbar = div().flex().items_center().gap_2().child(tabs);
+        if self.split.tab {
+            return toolbar.child(self.tool_button(
+                "split-add",
+                label("shell.appRouting.add"),
+                Some("PlusIcon"),
+                FrontendAction::Route(1),
+                false,
+                cx,
+            ));
+        }
         let group = vec![
             (
                 String::new(),
@@ -365,10 +416,7 @@ impl Desktop {
                 !ui.grouped,
             ),
         ];
-        div()
-            .flex()
-            .items_center()
-            .gap_2()
+        toolbar
             .child(self.segments("routes-mode", group, cx))
             .child(btn(
                 "routes-hide",
@@ -392,7 +440,10 @@ impl Desktop {
                 label("shell.routes.add"),
             ))
     }
-    pub(super) fn route_view(&mut self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn route_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        if self.split.tab {
+            return self.split_view(window, cx);
+        }
         let p = self.nav.palette;
         let ui = &self.routes;
         let notes: HashMap<String, String> = self.prefs.get("routeNotes", HashMap::new());

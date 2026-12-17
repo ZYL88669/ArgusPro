@@ -489,12 +489,11 @@ impl Desktop {
 
     /// Whether the window glides with the clock: while it follows a short
     /// window (the newest readings move across it a pixel at a time), with
-    /// motion on. Longer windows move a second or a minute at a time.
-    fn history_flowing(&self, cx: &App) -> bool {
+    /// chart motion on, independently of UI transitions. Longer windows move a second or a minute at a time.
+    fn history_flowing(&self) -> bool {
         self.perf.history.follow
             && self.history_source_live()
             && self.perf.history.span() <= FLOW_SPAN
-            && self.history_motion(cx)
             && self.charts.clock.borrow().mode != crate::frontend::motion::Mode::Off
             && self.options.fixture.is_none()
     }
@@ -512,7 +511,7 @@ impl Desktop {
     ) -> AnyElement {
         let motion = self.history_motion(cx);
         let now = Instant::now();
-        let flowing = self.history_flowing(cx);
+        let flowing = self.history_flowing();
         // The window ends behind the present while it glides, so that the
         // newest reading is in before the edge reaches it (`history_lag`); the
         // curves keep the texture drawn for the readings' own window and move it.
@@ -633,7 +632,7 @@ impl Desktop {
     /// when a texture cannot move (the window drew since, or one is still on
     /// its way).
     fn history_glide(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.nav.page != Page::History || !self.history_flowing(cx) {
+        if self.nav.page != Page::History || !self.history_flowing() {
             self.perf.history.gliding = None;
             return;
         }

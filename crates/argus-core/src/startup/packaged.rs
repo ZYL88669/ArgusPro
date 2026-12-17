@@ -78,7 +78,7 @@ fn attribute(node: &IXmlNode, name: &str) -> String {
         .unwrap_or_default()
 }
 
-fn tasks(xml: &str) -> windows::core::Result<Vec<Task>> {
+fn document(xml: &str) -> windows::core::Result<XmlDocument> {
     let doc = activate::<XmlDocument>()?;
     let settings = activate::<XmlLoadSettings>()?;
     settings.SetProhibitDtd(true)?;
@@ -87,6 +87,87 @@ fn tasks(xml: &str) -> windows::core::Result<Vec<Task>> {
         &HSTRING::from(xml.trim_start_matches('\u{feff}')),
         &settings,
     )?;
+    Ok(doc)
+}
+
+/// A per-user launch target. The AUMID survives package version changes.
+pub struct PackageApp {
+    pub id: String,
+    pub name: String,
+    pub path: String,
+}
+
+/// Call on a background thread on demand. No startup/task refresh or global cache.
+pub fn package_apps() -> windows::core::Result<Vec<PackageApp>> {
+    let _apartment = Apartment::new();
+    let packages = activate::<PackageManager>()?.FindPackagesByUserSecurityId(&HSTRING::new())?;
+    let mut out = Vec::new();
+    for package in packages {
+        let _ = append_apps(&package, &mut out);
+    }
+    Ok(out)
+}
+
+fn append_apps(package: &Package, out: &mut Vec<PackageApp>) -> windows::core::Result<()> {
+    if package.IsFramework()? || package.IsResourcePackage()? {
+        return Ok(());
+    }
+    let id = package.Id()?;
+    let family = id.FamilyName()?.to_string_lossy();
+    let directory = package.InstalledPath()?.to_string_lossy();
+    let root = package
+        .EffectivePath()
+        .map(|s| s.to_string_lossy())
+        .unwrap_or_else(|_| directory.clone());
+    let manifest = Path::new(&directory).join("AppxManifest.xml");
+    let Ok(xml) = std::fs::read_to_string(manifest) else {
+        return Ok(());
+    };
+    let doc = document(&xml)?;
+    let nodes = doc.SelectNodes(&HSTRING::from(
+        "/*[local-name()='Package']/*[local-name()='Applications']/*[local-name()='Application']",
+    ))?;
+    for node in nodes {
+        let app = attribute(&node, "Id");
+        let exe = attribute(&node, "Executable");
+        if app.is_empty() || !exe.to_ascii_lowercase().ends_with(".exe") {
+            continue;
+        }
+        let Some(path) = executable_path(Path::new(&root), &exe) else {
+            continue;
+        };
+        if !Path::new(&path).is_file() {
+            continue;
+        }
+        let visual = node.SelectSingleNode(&HSTRING::from("*[local-name()='VisualElements']"));
+        let Ok(visual) = visual else { continue };
+        if attribute(&visual, "AppListEntry").eq_ignore_ascii_case("none") {
+            continue;
+        }
+        let name = resource_name(
+            &id.FullName()?.to_string_lossy(),
+            &id.Name()?.to_string_lossy(),
+            &attribute(&visual, "DisplayName"),
+        )
+        .or_else(|| {
+            package
+                .DisplayName()
+                .ok()
+                .map(|s| s.to_string_lossy())
+                .filter(|s| !s.is_empty())
+        })
+        .unwrap_or_else(|| app.clone());
+        out.push(PackageApp {
+            id: format!("{family}!{app}"),
+            name,
+            path,
+        });
+    }
+    Ok(())
+}
+
+fn tasks(xml: &str) -> windows::core::Result<Vec<Task>> {
+    let doc = document(xml)?;
     let managed_capability = doc.SelectSingleNode(&HSTRING::from(
         "/*[local-name()='Package']/*[local-name()='Capabilities']/*[local-name()='CustomCapability' and @Name='Microsoft.nonUserConfigurableStartupTasks_8wekyb3d8bbwe']",
     )).is_ok();

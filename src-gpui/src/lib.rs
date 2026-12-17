@@ -1,6 +1,7 @@
 mod activation;
 mod admin;
 mod app_command;
+mod app_routing;
 mod async_runtime;
 mod automation;
 mod autostart;

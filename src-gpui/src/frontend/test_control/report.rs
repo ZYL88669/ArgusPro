@@ -235,6 +235,7 @@ impl Desktop {
                     "atEnd":about_max > 0.5 && (about_offset-about_max).abs() < 0.5},
                 "settingsScrollY":f32::from(self.nav.settings_rail.scroll.max_offset().y),"settingsTop":self.nav.settings_rail.scroll.top_item(),"sections":self.section_rail_state()});
             // The rows picked together with the selected one (`picks`).
+            layout["appRouting"] = self.split.report();
             layout["pickedRows"] = json!(
                 self.picked_rows()
                     .iter()

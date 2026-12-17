@@ -175,17 +175,12 @@ impl Desktop {
                 as u32
         };
         let modes = ["fluid", "balanced", "pixel", "off"];
-        let current = self
-            .prefs
-            .get::<Option<String>>("motion.chartMode", None)
-            .unwrap_or_else(|| {
-                if crate::platform::system_motion() {
-                    "fluid"
-                } else {
-                    "off"
-                }
-                .into()
-            });
+        let current = match self.charts.clock.borrow().mode {
+            motion::Mode::Fluid => 0,
+            motion::Mode::Balanced => 1,
+            motion::Mode::Pixel => 2,
+            motion::Mode::Off => 3,
+        };
         self.select(
             id.to_owned(),
             label("settings.motion.chart.title"),
@@ -201,7 +196,7 @@ impl Desktop {
                 label("settings.motion.chart.pixel"),
                 label("settings.motion.chart.off"),
             ],
-            modes.iter().position(|m| *m == current),
+            Some(current),
             false,
             move |this, index, window, cx| {
                 this.preference("motion.chartMode", json!(modes[index]), window, cx);

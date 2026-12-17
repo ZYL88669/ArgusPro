@@ -1,5 +1,6 @@
 //! Native views share the existing sampling and application services.
 mod answers;
+mod app_routes;
 mod appearance;
 mod assets;
 mod backend;
@@ -330,6 +331,7 @@ struct WorkCounters {
 }
 struct Desktop {
     routes: route_page::RoutePage,
+    split: app_routes::Split,
     // ---- Core runtime, host & sampler -----------------------------------------
     host: Host,
     options: Options,
@@ -475,6 +477,7 @@ impl Desktop {
         let interval = prefs.get("interval", 1000);
         let mut this = Self {
             routes: Default::default(),
+            split: Default::default(),
             host: host.clone(),
             options: options.clone(),
             backend,
@@ -576,7 +579,6 @@ impl Desktop {
                 watch_error: None,
                 watch_generation: None,
                 watch_query_at: None,
-                hundred_place: Rc::default(),
             },
             charts: state::ChartRuntime {
                 timeline: model::Timeline::new(),
@@ -914,10 +916,6 @@ pub fn run(host: Host, options: Options) -> anyhow::Result<()> {
                     charts::ChartLayer::new(placements, clock, active, shift, pane, motions)
                 });
                 view.update(cx, |desktop, _| desktop.charts.layer = Some(charts.clone()));
-                let place = view.read(cx).perf.hundred_place.clone();
-                let shift = view.read(cx).charts.page_shift.clone();
-                let owner = view.downgrade();
-                let hundred = cx.new(|_| hundred::HundredLayer::new(owner, place, shift));
                 let state = view.read(cx).overlay.scrim.clone();
                 let scrim = cx.new(|_| dialogs::Scrim { state });
                 view.update(cx, |desktop, _| {
@@ -926,7 +924,6 @@ pub fn run(host: Host, options: Options) -> anyhow::Result<()> {
                 cx.new(|_| DesktopRoot {
                     desktop: view,
                     charts,
-                    hundred,
                     scrim,
                 })
             })
@@ -974,7 +971,6 @@ fn trace_work(event: &str, detail: Option<&str>, started: Instant) {
 struct DesktopRoot {
     desktop: Entity<Desktop>,
     charts: Entity<charts::ChartLayer>,
-    hundred: Entity<hundred::HundredLayer>,
     scrim: Entity<dialogs::Scrim>,
 }
 
@@ -989,7 +985,6 @@ impl Render for DesktopRoot {
                     .cached(StyleRefinement::default().size_full()),
             )
             .child(self.charts.clone())
-            .child(self.hundred.clone())
             .child(self.scrim.clone())
     }
 }
