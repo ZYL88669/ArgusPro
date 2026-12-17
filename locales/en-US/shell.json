@@ -18,6 +18,9 @@
     "about": "About"
   },
   "appRouting": {
+    "toggleDisabled": "Show or hide disabled rules",
+    "refreshAdapters": "Refresh network adapters",
+    "allHidden": "All rules are disabled and hidden. Select the eye icon to show them.",
     "findApp": "Search app or EXE name",
     "pick": "Select applications",
     "files": "EXE files",

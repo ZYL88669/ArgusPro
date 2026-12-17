@@ -25,12 +25,34 @@
     },
     {
       "control": {
-        "keys": [
-          "insert"
-        ]
+        "pointer": {
+          "at": [
+            1029,
+            64
+          ],
+          "event": "down"
+        }
       },
-      "wait": 540,
-      "capture": "editor"
+      "wait": 90
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            1029,
+            64
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 420,
+      "inspect": "layout",
+      "label": "editor",
+      "capture": "editor",
+      "expect": {
+        "appRouting.loaded": false,
+        "appRouting.editor": true
+      }
     },
     {
       "control": {
@@ -322,6 +344,165 @@
       },
       "label": "disabled",
       "capture": "disabled"
+    },
+    {
+      "control": {
+        "clickAnchor": "seg:routes-mode:0"
+      },
+      "wait": 420,
+      "inspect": "layout",
+      "label": "split-grouped",
+      "capture": "split-grouped",
+      "expect": {
+        "appRouting.loaded": false,
+        "appRouting.grouped": true,
+        "appRouting.visible": 1
+      }
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            949,
+            64
+          ],
+          "event": "down"
+        }
+      },
+      "wait": 90
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            949,
+            64
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 420,
+      "inspect": "layout",
+      "label": "split-hidden",
+      "capture": "split-hidden",
+      "expect": {
+        "appRouting.loaded": false,
+        "appRouting.hideDisabled": true,
+        "appRouting.enabled": 0,
+        "appRouting.visible": 0,
+        "appRouting.count": 1
+      }
+    },
+    {
+      "control": {
+        "clickAnchor": "seg:route-tabs:0"
+      },
+      "wait": 420,
+      "inspect": "layout",
+      "label": "route-table",
+      "capture": "route-table",
+      "expect": {
+        "appRouting.loaded": false,
+        "appRouting.tab": false
+      }
+    },
+    {
+      "control": {
+        "clickAnchor": "seg:route-tabs:1"
+      },
+      "wait": 420,
+      "inspect": "layout",
+      "label": "split-return",
+      "capture": "split-return",
+      "expect": {
+        "appRouting.loaded": false,
+        "appRouting.tab": true,
+        "appRouting.grouped": true,
+        "appRouting.visible": 0,
+        "appRouting.hideDisabled": true
+      }
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            949,
+            64
+          ],
+          "event": "down"
+        }
+      },
+      "wait": 90
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            949,
+            64
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 420,
+      "inspect": "layout",
+      "label": "split-shown",
+      "capture": "split-shown",
+      "expect": {
+        "appRouting.loaded": false,
+        "appRouting.hideDisabled": false,
+        "appRouting.grouped": true,
+        "appRouting.visible": 1
+      }
+    },
+    {
+      "control": {
+        "clickAnchor": "seg:routes-mode:1"
+      },
+      "wait": 420,
+      "inspect": "layout",
+      "label": "split-list",
+      "capture": "split-list",
+      "expect": {
+        "appRouting.loaded": false,
+        "appRouting.grouped": false,
+        "appRouting.visible": 1,
+        "appRouting.enabled": 0
+      }
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            989,
+            64
+          ],
+          "event": "down"
+        }
+      },
+      "wait": 90
+    },
+    {
+      "control": {
+        "pointer": {
+          "at": [
+            989,
+            64
+          ],
+          "event": "up"
+        }
+      },
+      "wait": 420,
+      "inspect": "layout",
+      "label": "split-refresh",
+      "capture": "split-refresh",
+      "expect": {
+        "appRouting.loaded": false,
+        "appRouting.count": 1,
+        "appRouting.visible": 1,
+        "appRouting.enabled": 0,
+        "appRouting.editor": false
+      }
     },
     {
       "control": {

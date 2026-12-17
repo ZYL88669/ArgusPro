@@ -18,6 +18,9 @@
     "about": "앱 정보"
   },
   "appRouting": {
+    "toggleDisabled": "비활성화된 규칙 표시 또는 숨기기",
+    "refreshAdapters": "네트워크 어댑터 새로 고침",
+    "allHidden": "모든 규칙이 비활성화되어 숨겨졌습니다. 눈 아이콘을 클릭하면 표시됩니다.",
     "findApp": "앱 또는 EXE 이름 검색",
     "pick": "앱 선택",
     "files": "EXE 파일",

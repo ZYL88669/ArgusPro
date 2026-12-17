@@ -4,6 +4,16 @@
 
 Für Benutzer sichtbare Änderungen der einzelnen Argus-Versionen. Die Versionsnummern folgen der [semantischen Versionierung](https://semver.org/lang/de/). Diese Datei ist eine Übersetzung des [vereinfachten chinesischen Änderungsprotokolls](zh-CN.md) und entspricht ihm Eintrag für Eintrag.
 
+## [0.8.4](https://github.com/ZYL88669/ArgusPro/compare/v0.8.3...v0.8.4) - 2026-12-17
+
+### Neue Funktionen
+
+- Die fünf Schaltflächen der Symbolleiste bleiben beim Wechsel zwischen Routingtabelle und App-Routing an derselben Stelle. Regeln lassen sich nach Netzwerkadapter gruppieren und deaktivierte Regeln ausblenden.
+
+### Fehlerbehebungen
+
+- Das Kontextmenü der Routingtabelle reagiert auch während der automatischen Aktualisierung. Die ausgewählte Route bleibt markiert, sofern sie nicht geändert oder entfernt wurde.
+
 ## [0.8.3](https://github.com/ZYL88669/ArgusPro/compare/v0.8.2...v0.8.3) - 2026-12-17
 
 ### Neue Funktionen

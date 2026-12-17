@@ -4,6 +4,16 @@
 
 User-visible changes in each Argus release. Versions follow [Semantic Versioning](https://semver.org/). This file is translated from the [Simplified Chinese changelog](zh-CN.md), entry for entry.
 
+## [0.8.4](https://github.com/ZYL88669/ArgusPro/compare/v0.8.3...v0.8.4) - 2026-12-17
+
+### Features
+
+- The five toolbar buttons stay in place when switching between the route table and app routing. Group rules by network adapter or hide disabled rules.
+
+### Fixes
+
+- Fixed a route table context menu that could stop responding during an automatic refresh. The selected route stays selected unless it changes or disappears.
+
 ## [0.8.3](https://github.com/ZYL88669/ArgusPro/compare/v0.8.2...v0.8.3) - 2026-12-17
 
 ### Features

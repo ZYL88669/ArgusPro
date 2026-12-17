@@ -18,6 +18,9 @@
     "about": "À propos"
   },
   "appRouting": {
+    "toggleDisabled": "Afficher ou masquer les règles désactivées",
+    "refreshAdapters": "Actualiser les cartes réseau",
+    "allHidden": "Toutes les règles sont désactivées et masquées. Cliquez sur l’œil pour les afficher.",
     "findApp": "Rechercher une application ou un EXE",
     "pick": "Sélectionner les applications",
     "files": "Fichiers EXE",

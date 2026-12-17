@@ -18,6 +18,9 @@
     "about": "關於"
   },
   "appRouting": {
+    "toggleDisabled": "顯示或隱藏已停用的規則",
+    "refreshAdapters": "重新整理網路介面卡",
+    "allHidden": "已隱藏所有停用的規則。按一下工具列的眼睛圖示即可顯示。",
     "findApp": "搜尋應用程式名稱或 EXE 檔名",
     "pick": "選取應用程式",
     "files": "EXE 檔案",

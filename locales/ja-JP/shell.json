@@ -18,6 +18,9 @@
     "about": "バージョン情報"
   },
   "appRouting": {
+    "toggleDisabled": "無効なルールの表示を切り替え",
+    "refreshAdapters": "ネットワーク アダプターを更新",
+    "allHidden": "すべてのルールが無効で非表示です。目のアイコンをクリックすると表示されます。",
     "findApp": "アプリ名または EXE 名を検索",
     "pick": "アプリの選択",
     "files": "EXE ファイル",

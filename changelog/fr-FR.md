@@ -4,6 +4,16 @@
 
 Modifications visibles par les utilisateurs dans chaque version d’Argus. Les numéros de version suivent la [gestion sémantique de version](https://semver.org/lang/fr/). Ce fichier est traduit du [journal des modifications en chinois simplifié](zh-CN.md), auquel il correspond entrée par entrée.
 
+## [0.8.4](https://github.com/ZYL88669/ArgusPro/compare/v0.8.3...v0.8.4) - 2026-12-17
+
+### Nouvelles fonctionnalités
+
+- Les cinq boutons de la barre d’outils restent en place lors du passage de la table de routage au routage des applications. Vous pouvez regrouper les règles par carte réseau et masquer les règles désactivées.
+
+### Corrections
+
+- Le menu contextuel de la table de routage répond désormais pendant l’actualisation automatique. La route reste sélectionnée tant qu’elle n’est ni modifiée ni supprimée.
+
 ## [0.8.3](https://github.com/ZYL88669/ArgusPro/compare/v0.8.2...v0.8.3) - 2026-12-17
 
 ### Nouvelles fonctionnalités

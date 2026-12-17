@@ -13,6 +13,7 @@ fn notice(k: &str) -> String {
         "stale" => label("shell.routes.stale"),
         "cancelled" => label("shell.routes.cancelled"),
         "ok" => label("shell.routes.verified"),
+        "reading" => label("shell.routes.reading"),
         "busy" => label("shell.routes.busy"),
         "test" => label("shell.routes.test"),
         _ => String::new(),
@@ -22,6 +23,8 @@ fn notice(k: &str) -> String {
 pub(super) struct RoutePage {
     data: Snapshot,
     busy: bool,
+    writing: bool,
+    request_id: u64,
     loaded: bool,
     status: &'static str,
     grouped: bool,
@@ -48,11 +51,45 @@ impl RoutePage {
     }
 
     fn begin_request(&mut self, writing: bool) {
+        self.request_id = self.request_id.wrapping_add(1);
         self.busy = true;
+        self.writing = writing;
         // A periodic read keeps the current footer until the result is available.
         if writing {
             self.status = "busy";
         }
+    }
+
+    // A confirmed write can supersede an earlier read. Never let its late
+    // result replace newer data or reorder the adapters in an open editor.
+    fn finish_request(&mut self, id: u64) -> bool {
+        if self.request_id != id {
+            return false;
+        }
+        self.busy = false;
+        self.writing = false;
+        if self.status == "reading" {
+            self.status = "";
+        }
+        !self.dialog_open()
+    }
+
+    fn install_snapshot(&mut self, snapshot: Snapshot) {
+        self.selected = self
+            .selected
+            .take()
+            .filter(|row| snapshot.rows.contains(row));
+        self.data = snapshot;
+        self.loaded = true;
+    }
+
+    pub(super) fn report(&self) -> serde_json::Value {
+        serde_json::json!({
+            "selected": self.selected.as_ref().map(|r| &r.dest),
+            "editor": self.form.as_ref().map(|f| if f.original.is_some() { "edit" } else { "add" }),
+            "delete": self.confirm.as_ref().is_some_and(|c| c.after.is_none()),
+            "request": self.request_id,
+        })
     }
 
     pub(super) fn close(&mut self) {
@@ -131,12 +168,17 @@ impl Desktop {
         true
     }
     pub(super) fn route_refresh(&mut self, cx: &mut Context<Self>) {
-        if self.split.tab || self.routes.busy || self.routes.dialog_open() {
+        if self.split.tab
+            || self.routes.busy
+            || self.routes.dialog_open()
+            || self.overlay.popup.is_some()
+        {
             return;
         }
         if self.options.test || self.options.fixture.is_some() {
-            self.routes.data = example();
-            self.routes.loaded = true;
+            self.routes.begin_request(false);
+            self.routes.finish_request(self.routes.request_id);
+            self.routes.install_snapshot(example());
             self.routes.status = "test";
             cx.notify();
             return;
@@ -144,7 +186,7 @@ impl Desktop {
         self.route_request(None, cx)
     }
     fn route_request(&mut self, change: Option<Change>, cx: &mut Context<Self>) {
-        if self.routes.busy {
+        if self.routes.writing || (self.routes.busy && change.is_none()) {
             return;
         }
         if self.options.test || self.options.fixture.is_some() {
@@ -160,6 +202,7 @@ impl Desktop {
             .map(|f| f.value(4, cx))
             .unwrap_or_default();
         self.routes.begin_request(change.is_some());
+        let request_id = self.routes.request_id;
         self.routes.close();
         cx.notify();
         let task = cx.background_executor().spawn(async move {
@@ -178,17 +221,19 @@ impl Desktop {
             let (result, fresh, change) = task.await;
             let _ = this.update(cx, |this, cx| {
                 let ui = &mut this.routes;
-                ui.busy = false;
+                if !ui.finish_request(request_id) {
+                    return;
+                }
                 ui.status = "";
-                ui.selected = None;
-                ui.loaded = fresh.is_ok();
                 match fresh {
                     Err(e) => {
                         ui.status = e;
+                        ui.selected = None;
+                        ui.loaded = false;
                         ui.data = Snapshot::default()
                     }
                     Ok(s) => {
-                        ui.data = s;
+                        ui.install_snapshot(s);
                         if let Err(e) = result {
                             ui.status = e
                         } else if let Some(c) = change {
@@ -219,7 +264,12 @@ impl Desktop {
     }
     fn route_edit(&mut self, old: Option<Route>, window: &mut Window, cx: &mut Context<Self>) {
         let ui = &mut self.routes;
-        if ui.busy || !ui.loaded || old.as_ref().is_some_and(|r| !ui.data.editable(r)) {
+        if ui.writing
+            || !ui.loaded
+            || old
+                .as_ref()
+                .is_some_and(|r| !ui.data.editable(r) || !ui.data.rows.contains(r))
+        {
             return;
         }
         let notes: HashMap<String, String> = self.prefs.get("routeNotes", HashMap::new());
@@ -303,26 +353,42 @@ impl Desktop {
             return;
         }
         if self.split.tab {
-            if action == 1 {
-                self.split_edit(None, w, cx)
+            match action {
+                0 => self
+                    .host
+                    .app()
+                    .sampler
+                    .send(crate::sampler::Control::Refresh),
+                1 => self.split_edit(None, w, cx),
+                4 => self.split.grouped = true,
+                5 => self.split.grouped = false,
+                6 => self.split.hide_disabled = !self.split.hide_disabled,
+                _ => return,
             }
+            cx.notify();
             return;
         }
-        if self.routes.busy || self.routes.form.is_some() || self.routes.confirm.is_some() {
+        if self.routes.writing {
             return;
         }
         let row = self.routes.selected.clone();
         match action {
-            0 => self.route_refresh(cx),
-            1 => self.route_edit(None, w, cx),
-            2 => {
-                if row.is_some() {
-                    self.route_edit(row, w, cx)
-                }
+            0 => {
+                self.routes.status = "reading";
+                self.route_refresh(cx);
             }
-            3 => {
-                if let Some(old) = row.filter(|r| self.routes.data.editable(r)) {
-                    self.routes.confirm = Some(Change::new(Some(old), None, None))
+            1 => self.route_edit(None, w, cx),
+            2 | 3 => {
+                if let Some(old) = row
+                    .filter(|r| self.routes.data.editable(r) && self.routes.data.rows.contains(r))
+                {
+                    if action == 2 {
+                        self.route_edit(Some(old), w, cx)
+                    } else {
+                        self.routes.confirm = Some(Change::new(Some(old), None, None))
+                    }
+                } else if self.routes.loaded {
+                    self.routes.status = "stale";
                 }
             }
             4 => self.routes.grouped = true,
@@ -392,53 +458,48 @@ impl Desktop {
             cx,
         );
         let toolbar = div().flex().items_center().gap_2().child(tabs);
-        if self.split.tab {
-            return toolbar.child(self.tool_button(
-                "split-add",
+        let (grouped, hidden, toggle, refresh, add) = if self.split.tab {
+            (
+                self.split.grouped,
+                self.split.hide_disabled,
+                label("shell.appRouting.toggleDisabled"),
+                label("shell.appRouting.refreshAdapters"),
                 label("shell.appRouting.add"),
-                Some("PlusIcon"),
-                FrontendAction::Route(1),
-                false,
-                cx,
-            ));
-        }
+            )
+        } else {
+            (
+                ui.grouped,
+                ui.hide,
+                label("shell.routes.toggle"),
+                label("shell.routes.refresh"),
+                label("shell.routes.add"),
+            )
+        };
         let group = vec![
             (
                 String::new(),
                 Some("AppsIcon"),
                 FrontendAction::Route(4),
-                ui.grouped,
+                grouped,
             ),
             (
                 String::new(),
                 Some("ListIcon"),
                 FrontendAction::Route(5),
-                !ui.grouped,
+                !grouped,
             ),
         ];
         toolbar
             .child(self.segments("routes-mode", group, cx))
             .child(btn(
                 "routes-hide",
-                if ui.hide { "EyeOffIcon" } else { "EyeIcon" },
+                if hidden { "EyeOffIcon" } else { "EyeIcon" },
                 6,
-                ui.hide,
-                label("shell.routes.toggle"),
+                hidden,
+                toggle,
             ))
-            .child(btn(
-                "routes-refresh",
-                "RefreshIcon",
-                0,
-                false,
-                label("shell.routes.refresh"),
-            ))
-            .child(btn(
-                "routes-add",
-                "PlusIcon",
-                1,
-                false,
-                label("shell.routes.add"),
-            ))
+            .child(btn("routes-refresh", "RefreshIcon", 0, false, refresh))
+            .child(btn("routes-add", "PlusIcon", 1, false, add))
     }
     pub(super) fn route_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if self.split.tab {
@@ -1097,6 +1158,43 @@ mod tests {
             assert!(page.busy);
             assert_eq!(page.status, status);
         }
+    }
+
+    #[test]
+    fn route_selection_survives_reordering_but_not_replacement() {
+        let mut page = RoutePage::default();
+        let mut data = super::example();
+        let original = data.rows[0].clone();
+        page.selected = Some(original.clone());
+        data.rows.reverse();
+        page.install_snapshot(data.clone());
+        assert_eq!(page.selected.as_ref(), Some(&original));
+        data.rows.last_mut().unwrap().metric += 1;
+        page.install_snapshot(data);
+        assert!(page.selected.is_none());
+    }
+
+    #[test]
+    fn route_late_read_cannot_replace_dialog_or_write() {
+        let mut page = RoutePage::default();
+        page.begin_request(false);
+        assert!(!page.writing);
+        page.confirm = Some(super::Change::new(
+            Some(super::example().rows.remove(0)),
+            None,
+            None,
+        ));
+        assert!(!page.finish_request(page.request_id));
+        assert!(!page.busy);
+        assert!(page.dialog_open());
+        page.close();
+        page.begin_request(false);
+        let old = page.request_id;
+        page.begin_request(true);
+        assert!(!page.finish_request(old));
+        assert!(page.writing && page.busy);
+        assert!(page.finish_request(page.request_id));
+        assert!(!page.writing && !page.busy);
     }
 
     #[test]

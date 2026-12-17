@@ -18,6 +18,9 @@
     "about": "关于"
   },
   "appRouting": {
+    "toggleDisabled": "显示或隐藏已停用的规则",
+    "refreshAdapters": "刷新网卡",
+    "allHidden": "已隐藏全部停用规则。点击工具栏的眼睛图标即可显示。",
     "findApp": "搜索应用名称或 EXE 文件名",
     "pick": "选择应用程序",
     "files": "EXE 文件",

@@ -18,6 +18,9 @@
     "about": "Info"
   },
   "appRouting": {
+    "toggleDisabled": "Deaktivierte Regeln ein- oder ausblenden",
+    "refreshAdapters": "Netzwerkadapter aktualisieren",
+    "allHidden": "Alle Regeln sind deaktiviert und ausgeblendet. Zum Anzeigen auf das Augensymbol klicken.",
     "findApp": "App oder EXE-Datei suchen",
     "pick": "Anwendungen auswählen",
     "files": "EXE-Dateien",

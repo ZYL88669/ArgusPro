@@ -10,6 +10,8 @@ fn tr(key: &str) -> String {
 #[derive(Default)]
 pub(super) struct Split {
     pub(super) tab: bool,
+    pub(super) grouped: bool,
+    pub(super) hide_disabled: bool,
     rules: Vec<Rule>,
     read: bool,
     draft: Option<Draft>,
@@ -41,8 +43,22 @@ impl Split {
             .filter(|_| key == "routingExe")
             .map(|d| d.path.clone())
     }
+    // Sort only the view. Toggles and editors keep the original rule index.
+    fn visible_rules(&self) -> Vec<(usize, &Rule)> {
+        let mut rows = self
+            .rules
+            .iter()
+            .enumerate()
+            .filter(|(_, rule)| !self.hide_disabled || rule.enabled)
+            .collect::<Vec<_>>();
+        if self.grouped {
+            rows.sort_by_key(|(_, rule)| &rule.adapter);
+        }
+        rows
+    }
+
     pub(super) fn report(&self) -> serde_json::Value {
-        serde_json::json!({"tab":self.tab,"count":self.rules.len(),"enabled":self.rules.iter().filter(|r|r.enabled).count(),
+        serde_json::json!({"tab":self.tab,"grouped":self.grouped,"hideDisabled":self.hide_disabled,"visible":self.visible_rules().len(),"count":self.rules.len(),"enabled":self.rules.iter().filter(|r|r.enabled).count(),
            "loaded":self.worker.is_some(),"editor":self.draft.is_some(),"picker":self.draft.as_ref().is_some_and(|d|d.picker.is_some()),"programs":self.rules.iter().map(|r|r.paths().count()).sum::<usize>(),"error":self.draft.as_ref().and_then(|d|d.error)})
     }
     pub(super) fn dialog(&self) -> bool {
@@ -376,7 +392,8 @@ impl Desktop {
             .overflow_y_scroll();
         let q = self.process.query.trim().to_lowercase();
         let mut shown = 0;
-        for (i, r) in s.rules.iter().enumerate() {
+        let mut group = None;
+        for (i, r) in s.visible_rules() {
             let card = cards.iter().find(|a| a.id == r.adapter);
             let alias = card.map_or(&r.alias, |a| &a.name);
             let addr = card.map_or_else(|| tr("offline"), |a| a.ip.clone());
@@ -391,6 +408,16 @@ impl Desktop {
                     .any(|x| x.to_lowercase().contains(&q))
             {
                 continue;
+            }
+            if s.grouped && group != Some(&r.adapter) {
+                group = Some(&r.adapter);
+                body = body.child(
+                    div()
+                        .px_2()
+                        .py_1()
+                        .text_color(p.muted)
+                        .child(format!("{alias}  ·  {addr}")),
+                );
             }
             shown += 1;
             let status = if !r.enabled {
@@ -501,7 +528,13 @@ impl Desktop {
             body = body.child(row)
         }
         if shown == 0 {
-            body = body.child(div().p_5().text_color(p.muted).child(tr("none")))
+            let empty =
+                if s.hide_disabled && !s.rules.is_empty() && !s.rules.iter().any(|r| r.enabled) {
+                    "allHidden"
+                } else {
+                    "none"
+                };
+            body = body.child(div().p_5().text_color(p.muted).child(tr(empty)))
         }
         let footer = div()
             .border_t_1()
@@ -799,5 +832,40 @@ impl Desktop {
                 .child(sheet.child(actions))
                 .into_any_element(),
         )
+    }
+}
+
+#[cfg(test)]
+mod toolbar_tests {
+    use super::{Rule, Split};
+
+    #[test]
+    fn grouping_and_hiding_never_retarget_or_reorder_rules() {
+        let mut split = Split {
+            rules: [("b", true), ("a", false), ("b", true), ("a", true)]
+                .into_iter()
+                .map(|(id, enabled)| Rule {
+                    adapter: id.into(),
+                    enabled,
+                    ..Rule::default()
+                })
+                .collect(),
+            ..Split::default()
+        };
+        let indices = |s: &Split| {
+            s.visible_rules()
+                .into_iter()
+                .map(|(i, _)| i)
+                .collect::<Vec<_>>()
+        };
+        split.grouped = true;
+        assert_eq!(indices(&split), [1, 3, 0, 2]);
+        split.hide_disabled = true;
+        assert_eq!(indices(&split), [3, 0, 2]);
+        split.grouped = false;
+        assert_eq!(indices(&split), [0, 2, 3]);
+        split.hide_disabled = false;
+        assert_eq!(indices(&split), [0, 1, 2, 3]);
+        assert!(!split.requested && split.worker.is_none());
     }
 }

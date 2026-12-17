@@ -4,6 +4,16 @@
 
 Cambios visibles para el usuario en cada versión de Argus. La numeración sigue el [versionado semántico](https://semver.org/lang/es/). Este archivo es una traducción del [registro de cambios en chino simplificado](zh-CN.md), con correspondencia entrada por entrada.
 
+## [0.8.4](https://github.com/ZYL88669/ArgusPro/compare/v0.8.3...v0.8.4) - 2026-12-17
+
+### Nuevas funciones
+
+- Los cinco botones de la barra de herramientas conservan su posición al cambiar entre la tabla de rutas y el enrutamiento de aplicaciones. Puedes agrupar las reglas por adaptador de red y ocultar las desactivadas.
+
+### Correcciones
+
+- Se corrigió un fallo que impedía usar el menú contextual durante la actualización automática. La ruta sigue seleccionada a menos que cambie o se elimine.
+
 ## [0.8.3](https://github.com/ZYL88669/ArgusPro/compare/v0.8.2...v0.8.3) - 2026-12-17
 
 ### Nuevas funciones

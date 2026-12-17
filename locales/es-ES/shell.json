@@ -18,6 +18,9 @@
     "about": "Acerca de"
   },
   "appRouting": {
+    "toggleDisabled": "Mostrar u ocultar reglas desactivadas",
+    "refreshAdapters": "Actualizar adaptadores de red",
+    "allHidden": "Todas las reglas están desactivadas y ocultas. Pulsa el icono del ojo para verlas.",
     "findApp": "Buscar aplicación o archivo EXE",
     "pick": "Seleccionar aplicaciones",
     "files": "Archivos EXE",

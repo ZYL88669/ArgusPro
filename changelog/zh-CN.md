@@ -4,6 +4,16 @@
 
 Argus 各版本的用户可见变更。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)；本文件由 `pnpm release` 根据 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/) 提交信息生成，发布说明取自对应条目，其他语言的版本由本文件逐条翻译而来。
 
+## [0.8.4](https://github.com/ZYL88669/ArgusPro/compare/v0.8.3...v0.8.4) - 2026-12-17
+
+### 新功能
+
+- 「路由表」和「应用分流」的五个工具栏按钮位置一致。分流规则可按出口网卡分组，也可隐藏已停用的规则。
+
+### 修复
+
+- 修复路由表自动刷新时右键菜单可能无响应的问题。刷新后仍选中原路由，除非该路由已变更或删除。
+
 ## [0.8.3](https://github.com/ZYL88669/ArgusPro/compare/v0.8.2...v0.8.3) - 2026-12-17
 
 ### 新功能
