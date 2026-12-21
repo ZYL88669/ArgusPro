@@ -4,6 +4,13 @@
 
 Modifications visibles par les utilisateurs dans chaque version d’Argus. Les numéros de version suivent la [gestion sémantique de version](https://semver.org/lang/fr/). Ce fichier est traduit du [journal des modifications en chinois simplifié](zh-CN.md), auquel il correspond entrée par entrée.
 
+## [0.8.5](https://github.com/ZYL88669/ArgusPro/compare/v0.8.4...v0.8.5) - 2026-12-21
+
+### Nouvelles fonctionnalités
+
+- La nouvelle page Nettoyage analyse le disque système et les autres disques locaux à la demande. Nettoyez les caches recommandés ou sélectionnez les téléchargements, les fichiers temporaires et les gros fichiers. Vider la corbeille nécessite une confirmation.
+- La vue Mémoire indique la mémoire privée de chaque application. Le nettoyage rapide demande une fermeture normale uniquement aux applications autorisées, réduites et inactives. Aucune autorisation par défaut. Chaque arrêt forcé doit être confirmé.
+
 ## [0.8.4](https://github.com/ZYL88669/ArgusPro/compare/v0.8.3...v0.8.4) - 2026-12-17
 
 ### Nouvelles fonctionnalités

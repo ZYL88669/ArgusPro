@@ -4,6 +4,13 @@
 
 Für Benutzer sichtbare Änderungen der einzelnen Argus-Versionen. Die Versionsnummern folgen der [semantischen Versionierung](https://semver.org/lang/de/). Diese Datei ist eine Übersetzung des [vereinfachten chinesischen Änderungsprotokolls](zh-CN.md) und entspricht ihm Eintrag für Eintrag.
 
+## [0.8.5](https://github.com/ZYL88669/ArgusPro/compare/v0.8.4...v0.8.5) - 2026-12-21
+
+### Neue Funktionen
+
+- Die neue Seite „Bereinigung“ prüft Systemlaufwerk und lokale Datenträger bei Bedarf. Empfohlene Caches lassen sich direkt bereinigen. Downloads, temporäre und große Dateien sind einzeln wählbar. Das Leeren des Papierkorbs erfordert eine Bestätigung.
+- Die Speicheransicht zeigt den privaten Arbeitssatz jeder App. Nur erlaubte, minimierte und inaktive Apps werden zum regulären Beenden aufgefordert. Anfangs ist keine App erlaubt. Erzwungenes Beenden wird einzeln bestätigt.
+
 ## [0.8.4](https://github.com/ZYL88669/ArgusPro/compare/v0.8.3...v0.8.4) - 2026-12-17
 
 ### Neue Funktionen

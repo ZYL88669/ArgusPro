@@ -223,7 +223,9 @@ impl Desktop {
                             .truncate()
                             .child(label(&format!("shell.page.{page}"))),
                     )
-                    .child(self.shortcut_keys(&format!("Ctrl+{}", (index + 1) % 10)))
+                    .when(index < 10, |d| {
+                        d.child(self.shortcut_keys(&format!("Ctrl+{}", (index + 1) % 10)))
+                    })
             }));
         type Group<'a> = (&'a str, &'a str, &'a str, &'a [(&'a str, &'a str)]);
         let groups: [Group; 3] = [

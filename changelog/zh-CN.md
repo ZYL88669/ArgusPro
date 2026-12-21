@@ -4,6 +4,13 @@
 
 Argus 各版本的用户可见变更。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)；本文件由 `pnpm release` 根据 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/) 提交信息生成，发布说明取自对应条目，其他语言的版本由本文件逐条翻译而来。
 
+## [0.8.5](https://github.com/ZYL88669/ArgusPro/compare/v0.8.4...v0.8.5) - 2026-12-21
+
+### 新功能
+
+- 新增「清理」页。按需扫描系统盘和其他本地磁盘，一键清理推荐缓存。下载、临时文件和大文件可逐项选择，清空回收站需另行确认。
+- 内存管理可查看应用的专用工作集。一键清理只请求已授权、已最小化且空闲的应用正常退出。首次使用没有预授权应用，强制结束需逐个确认。
+
 ## [0.8.4](https://github.com/ZYL88669/ArgusPro/compare/v0.8.3...v0.8.4) - 2026-12-17
 
 ### 新功能

@@ -4,6 +4,13 @@
 
 User-visible changes in each Argus release. Versions follow [Semantic Versioning](https://semver.org/). This file is translated from the [Simplified Chinese changelog](zh-CN.md), entry for entry.
 
+## [0.8.5](https://github.com/ZYL88669/ArgusPro/compare/v0.8.4...v0.8.5) - 2026-12-21
+
+### Features
+
+- The new Cleanup page scans the system drive and other local drives on demand. Clear recommended caches in one click or select downloads, temporary files and large files individually. Emptying the Recycle Bin requires confirmation.
+- Memory management shows each app’s private working set. Quick cleanup requests a normal exit only from allowed, minimized, idle apps. No apps are allowed by default. Force quit requires individual confirmation.
+
 ## [0.8.4](https://github.com/ZYL88669/ArgusPro/compare/v0.8.3...v0.8.4) - 2026-12-17
 
 ### Features

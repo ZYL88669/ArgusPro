@@ -24,6 +24,7 @@ const PORTABLE_CLIPPY = ["clippy", "--locked", "--target", PORTABLE_TARGET, ...P
  * (scripts/tests/verify.test.mjs).
  */
 export const STEP_RULES = [
+  [/^src-gpui\/src\/frontend\/cleanup(?:\.rs|\/)/, ["cleanup"]],
   [/^src-gpui\/src\/(?:frontend\/(?:app_routes|route_page)|app_routing)(?:\.rs|\/)/, ["app-routing", "routes"]],
   [/^src-gpui\/src\/frontend\/pages\/about\.rs$/, ["about-links", "about-scroll", "diagnostic-summary"]],
   [/^src-gpui\/src\/frontend\/diagnostic_summary\.rs$/, ["diagnostic-summary"]],

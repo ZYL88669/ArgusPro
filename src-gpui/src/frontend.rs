@@ -6,6 +6,7 @@ mod assets;
 mod backend;
 mod caption;
 mod charts;
+mod cleanup;
 mod collation;
 mod columns;
 mod command_backend;
@@ -84,13 +85,14 @@ const DISK_RAW_HEX: &str = "diskRawHex";
 const RELEASE_HIDDEN_MINUTES: [u64; 4] = [0, 1, 10, 30];
 const DEFAULT_RELEASE_HIDDEN_MINUTES: u64 = 10;
 /// The pages in the navigation's order (`Page::ALL`), each with its icon.
-const PAGES: [(Page, &str); 10] = [
+const PAGES: [(Page, &str); 11] = [
     (Page::Processes, "ProcessesIcon"),
     (Page::Performance, "PulseIcon"),
     (Page::Services, "ServicesIcon"),
     (Page::Startup, "PowerIcon"),
     (Page::Network, "GlobeIcon"),
     (Page::Routes, "ListIcon"),
+    (Page::Cleanup, "TrashIcon"),
     (Page::History, "HistoryIcon"),
     (Page::Components, "ComponentsIcon"),
     (Page::Settings, "SettingsIcon"),
@@ -122,6 +124,7 @@ pub(in crate::frontend) enum FrontendAction {
     Sort(tables::SortColumn),
     Page(Page),
     Route(u8),
+    Clean(u8),
     View(ProcessView),
     ConnectionView(ConnectionView),
     Select(String),
@@ -331,6 +334,7 @@ struct WorkCounters {
 }
 struct Desktop {
     routes: route_page::RoutePage,
+    cleanup: cleanup::Cleanup,
     split: app_routes::Split,
     // ---- Core runtime, host & sampler -----------------------------------------
     host: Host,
@@ -477,6 +481,7 @@ impl Desktop {
         let interval = prefs.get("interval", 1000);
         let mut this = Self {
             routes: Default::default(),
+            cleanup: Default::default(),
             split: Default::default(),
             host: host.clone(),
             options: options.clone(),
@@ -1027,6 +1032,7 @@ mod tests {
                 Page::Startup,
                 Page::Network,
                 Page::Routes,
+                Page::Cleanup,
                 Page::History
             ]
         );

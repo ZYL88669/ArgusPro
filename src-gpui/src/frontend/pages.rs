@@ -178,6 +178,7 @@ impl Desktop {
             }
             Page::Performance => self.performance_view(window, cx),
             Page::Routes => self.route_view(window, cx),
+            Page::Cleanup => self.clean_view(cx),
             Page::History => self.history_view(window, cx),
             Page::Components => self.components_view(window, cx),
             Page::Settings => self.settings_view(window, cx),

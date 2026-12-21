@@ -906,6 +906,7 @@ impl Desktop {
             ),
             Page::Settings => self.poll_settings(window, cx),
             Page::Routes => self.route_refresh(cx),
+            Page::Cleanup => self.clean_enter(cx),
             Page::About => self.poll_about(window, cx),
             Page::History => self.load_history(window, cx),
             _ => {}
@@ -918,6 +919,7 @@ impl Desktop {
             Page::Startup => "startup.search",
             Page::Routes if self.split.tab => "shell.appRouting.search",
             Page::Routes => "shell.routeSearch",
+            Page::Cleanup => "shell.clean.search",
             Page::Network => "connections.search",
             _ => "shell.search.processes",
         }
@@ -1148,6 +1150,7 @@ impl Desktop {
                 self.set_sort(tables::Sort { key, descending });
                 self.rebuild_rows(false, cx);
             }
+            FrontendAction::Clean(n) => self.clean_action(n, cx),
             FrontendAction::Route(n) => self.route_action(n, window, cx),
             FrontendAction::Page(page) => {
                 if self.nav.page != page {
@@ -1161,6 +1164,9 @@ impl Desktop {
                 self.process
                     .queries
                     .insert(self.nav.page, self.process.query.clone());
+                if page != Page::Cleanup {
+                    self.cleanup.leave();
+                }
                 if page != Page::Routes {
                     self.routes.close();
                     self.split.close();
@@ -1522,6 +1528,10 @@ impl Desktop {
         let m = event.keystroke.modifiers;
         if self.overlay.popup.is_some() {
             self.menu_key(key, window, cx);
+            cx.stop_propagation();
+            return;
+        }
+        if self.nav.page == Page::Cleanup && self.clean_key(key, cx) {
             cx.stop_propagation();
             return;
         }

@@ -4,6 +4,13 @@
 
 Cambios visibles para el usuario en cada versión de Argus. La numeración sigue el [versionado semántico](https://semver.org/lang/es/). Este archivo es una traducción del [registro de cambios en chino simplificado](zh-CN.md), con correspondencia entrada por entrada.
 
+## [0.8.5](https://github.com/ZYL88669/ArgusPro/compare/v0.8.4...v0.8.5) - 2026-12-21
+
+### Nuevas funciones
+
+- La nueva página Limpieza analiza la unidad del sistema y otros discos locales bajo demanda. Limpie las cachés recomendadas o seleccione descargas, archivos temporales y grandes. Vaciar la papelera requiere confirmación.
+- Memoria muestra el conjunto de trabajo privado de cada aplicación. La limpieza rápida solo pide cerrar las aplicaciones autorizadas, minimizadas e inactivas. Al principio no hay permisos. El cierre forzado se confirma por separado.
+
 ## [0.8.4](https://github.com/ZYL88669/ArgusPro/compare/v0.8.3...v0.8.4) - 2026-12-17
 
 ### Nuevas funciones

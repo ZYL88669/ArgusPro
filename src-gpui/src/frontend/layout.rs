@@ -421,11 +421,15 @@ impl Desktop {
             let name = &names[index];
             let chosen = index == selected;
             let control = SharedString::from(format!("page-nav-{page}"));
-            let title = tr!(
-                "shell.pageTitle",
-                page = name.clone(),
-                key = (index + 1) % 10
-            );
+            let title = if index >= 10 {
+                name.to_string()
+            } else {
+                tr!(
+                    "shell.pageTitle",
+                    page = name.clone(),
+                    key = (index + 1) % 10
+                )
+            };
             let has_dot = page == Page::Settings && update_waiting;
             let dot =
                 move || has_dot.then(|| div().absolute().size(px(6.)).rounded_full().bg(p.accent));
@@ -1158,6 +1162,7 @@ impl Desktop {
                     .child(self.details_button(cx))
             }
             Page::Routes => row.child(self.route_controls(cx)),
+            Page::Cleanup => row.child(self.clean_tools(cx)),
             Page::Services => row.child(self.service_actions(cx)),
             Page::Performance => row.child(self.compact_device_controls(cx)),
             Page::Network => {
@@ -1427,7 +1432,7 @@ impl Desktop {
         self.open_popup_with_anchor(items, at, Some(anchor), window, cx);
     }
     pub(in crate::frontend) fn has_search(&self) -> bool {
-        self.nav.page.is_list() || self.nav.page == Page::Routes
+        self.nav.page.is_list() || matches!(self.nav.page, Page::Routes | Page::Cleanup)
     }
     /// Whether the process page moves its controls into the "⋯" menu: in a
     /// short, narrow window, or while the regular bar, as last measured at
@@ -1451,7 +1456,12 @@ impl Desktop {
         }
         matches!(
             self.nav.page,
-            Page::Processes | Page::Services | Page::Network | Page::Routes | Page::History
+            Page::Processes
+                | Page::Services
+                | Page::Network
+                | Page::Routes
+                | Page::Cleanup
+                | Page::History
         ) || (self.nav.page == Page::Performance && self.compact_device_layout(window))
     }
     /// The update state the toolbar's update button shows, if it shows one.
@@ -1983,6 +1993,16 @@ impl Desktop {
     /// reading beside it opens the refresh rate.
     fn refresh_control(&self, narrow: bool, cx: &mut Context<Self>) -> AnyElement {
         let p = self.nav.palette;
+        if self.nav.page == Page::Cleanup {
+            return div()
+                .flex()
+                .items_center()
+                .gap_1()
+                .text_color(p.muted)
+                .child(icon("SearchIcon", p.accent).size(px(13.)))
+                .child(label("shell.clean.onDemand"))
+                .into_any_element();
+        }
         let paused = self.paused;
         let color = if paused { p.accent } else { p.muted };
         let pause = label(if paused {
@@ -2277,7 +2297,8 @@ impl Render for Desktop {
             .child(body)
             .children(split_overlay)
             .children(overlays)
-            .children(self.route_overlay(cx));
+            .children(self.route_overlay(cx))
+            .children(self.clean_overlay(cx));
         if let Some(render_started) = render_started {
             println!(
                 "{}",
