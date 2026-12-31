@@ -4,6 +4,14 @@
 
 Cambios visibles para el usuario en cada versión de Argus. La numeración sigue el [versionado semántico](https://semver.org/lang/es/). Este archivo es una traducción del [registro de cambios en chino simplificado](zh-CN.md), con correspondencia entrada por entrada.
 
+## [0.8.6](https://github.com/ZYL88669/ArgusPro/compare/v0.8.5...v0.8.6) - 2026-12-31
+
+### Nuevas funciones
+
+- La página Rutas permite administrar rutas predeterminadas IPv4 (`0.0.0.0/0`), ajustar las métricas de ruta y adaptador y establecer la salida preferida. Los cambios en rutas predeterminadas deben confirmarse en un plazo de 15 segundos; de lo contrario, se intentará revertirlos automáticamente.
+- La tabla de rutas comprueba cambios bajo demanda solo mientras la página está visible, lo que reduce lecturas redundantes.
+- La página Limpieza añade análisis del espacio del sistema y permite revisar por grupos los archivos pendientes de limpieza.
+
 ## [0.8.5](https://github.com/ZYL88669/ArgusPro/compare/v0.8.4...v0.8.5) - 2026-12-21
 
 ### Nuevas funciones

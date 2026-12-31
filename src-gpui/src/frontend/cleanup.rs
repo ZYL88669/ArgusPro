@@ -7,10 +7,28 @@ use std::{
 use widgets::Tone::{Accent, Plain};
 mod disk;
 mod memory;
+mod outcome;
+mod space_view;
+mod system_space;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
 enum Kind {
     Cache,
     Delivery,
+    Browser,
+    Thumb,
+    Dev,
+    Build,
+    Dump,
+    Duplicate,
+    Installer,
+    Backup,
+    Driver,
+    Leftover,
+    Private,
+    Project,
+    InUse,
+    Offline,
+    Kept,
     Allowed,
     Downloads,
     Temp,
@@ -24,15 +42,40 @@ enum Kind {
 impl Kind {
     fn group(self) -> usize {
         match self {
-            Self::Cache | Self::Delivery | Self::Allowed => 0,
-            Self::Downloads | Self::Temp | Self::Large | Self::Bin | Self::App => 1,
-            _ => 2,
+            Self::Cache | Self::Delivery | Self::Browser | Self::Thumb | Self::Allowed => 0,
+            Self::Downloads
+            | Self::Large
+            | Self::Bin
+            | Self::App
+            | Self::Build
+            | Self::Dev
+            | Self::Dump
+            | Self::Duplicate
+            | Self::Installer
+            | Self::Backup => 1,
+            Self::Temp | Self::Driver | Self::Leftover => 2,
+            _ => 3,
         }
     }
     fn key(self) -> &'static str {
         match self {
             Self::Cache => "cache",
             Self::Delivery => "delivery",
+            Self::Browser => "browserCache",
+            Self::Thumb => "thumbnails",
+            Self::Dev => "devCache",
+            Self::Build => "intermediate",
+            Self::Dump => "reports",
+            Self::Duplicate => "duplicate",
+            Self::Installer => "installers",
+            Self::Backup => "backup",
+            Self::Driver => "drivers",
+            Self::Leftover => "leftover",
+            Self::Private => "privateData",
+            Self::Project => "project",
+            Self::InUse => "inUse",
+            Self::Offline => "offline",
+            Self::Kept => "kept",
             Self::Downloads => "downloads",
             Self::Temp => "temp",
             Self::Large => "large",
@@ -48,7 +91,8 @@ impl Kind {
 #[derive(Clone)]
 enum Target {
     File(PathBuf, disk::Stamp),
-    Bin(char, i64),
+    Copy(Box<disk::CopyCheck>),
+    Bin(char, disk::BinState),
     Delivery,
     Process(memory::App),
     Locked,
@@ -77,16 +121,20 @@ struct Scan {
     drives: Vec<char>,
     space: (u64, u64),
     skipped: usize,
+    seen: HashSet<(u32, u64)>,
+    visited: usize,
+    offline: usize,
+    info: Option<system_space::Info>,
 }
 fn tr(key: &str) -> String {
     label(&format!("shell.clean.{key}"))
 }
 fn bytes(v: u64) -> String {
     for (unit, n) in [
-        ("TB", 1u64 << 40),
-        ("GB", 1 << 30),
-        ("MB", 1 << 20),
-        ("KB", 1024),
+        ("TiB", 1u64 << 40),
+        ("GiB", 1 << 30),
+        ("MiB", 1 << 20),
+        ("KiB", 1024),
     ] {
         if v >= n {
             return format!("{:.2} {unit}", v as f64 / n as f64);
@@ -99,14 +147,25 @@ use widgets::ButtonExt;
 #[derive(Clone)]
 enum Dialog {
     Details(Vec<usize>, usize),
-    Confirm(Vec<usize>, bool),
+    Confirm(Vec<usize>, bool, usize),
     Consent(usize),
     Drives,
     Help,
+    Comparison,
+    SpaceDetail(usize),
+    Outcome(usize),
+    Coverage,
+    Filter,
+    Separate,
 }
 #[derive(Default)]
 pub(super) struct Cleanup {
     memory: bool,
+    system: bool,
+    excluded: HashSet<usize>,
+    filter: Option<usize>,
+    folded: [bool; 4],
+    outcome: Option<outcome::Report>,
     drive: Option<char>,
     started: bool,
     writing: bool,
@@ -127,7 +186,12 @@ impl Cleanup {
         self.started = false;
         self.data = Scan::default();
         self.modal = None;
-        self.selected.clear();
+        self.selected = HashSet::new();
+        self.excluded = HashSet::new();
+        self.filter = None;
+        self.folded = [false; 4];
+        self.outcome = None;
+        self.allowed = HashSet::new();
         self.message.clear()
     }
     fn busy(&self) -> bool {
@@ -138,20 +202,26 @@ impl Cleanup {
             .rows
             .iter()
             .enumerate()
-            .filter_map(|(i, e)| (e.kind.group() == 0).then_some(i))
+            .filter_map(|(i, e)| (e.kind.group() == 0 && !self.excluded.contains(&i)).then_some(i))
             .collect()
     }
     pub(super) fn report(&self) -> Value {
         let dialog = match self.modal {
             Some(Dialog::Details(..)) => "details",
             Some(Dialog::Consent(_)) => "consent",
-            Some(Dialog::Confirm(_, true)) => "force",
-            Some(Dialog::Confirm(_, false)) => "confirm",
+            Some(Dialog::Confirm(_, true, _)) => "force",
+            Some(Dialog::Confirm(_, false, _)) => "confirm",
             Some(Dialog::Help) => "help",
+            Some(Dialog::SpaceDetail(_)) => "space-detail",
+            Some(Dialog::Comparison) => "comparison",
+            Some(Dialog::Outcome(_)) => "outcome",
+            Some(Dialog::Coverage) => "coverage",
+            Some(Dialog::Filter) => "filter",
+            Some(Dialog::Separate) => "separate",
             Some(Dialog::Drives) => "drives",
             None => "none",
         };
-        json!({"dialog":dialog,"memory":self.memory,"count":self.data.rows.len(),"selected":self.selected.len(),"quick":self.quick().len(),"modal":self.modal.is_some(),"busy":self.busy(),"drive":self.drive})
+        json!({"dialog":dialog,"system":self.system,"memory":self.memory,"count":self.data.rows.len(),"selected":self.selected.len(),"quick":self.quick().len(),"modal":self.modal.is_some(),"busy":self.busy(),"drive":self.drive})
     }
     fn toggle(&mut self, ids: &[usize]) {
         let remove = ids.iter().all(|i| self.selected.contains(i));
@@ -211,10 +281,33 @@ fn demo(mem: bool) -> Scan {
                 },
             })
             .collect(),
-        skipped: 0,
+        ..Default::default()
     }
 }
 impl Desktop {
+    fn clean_anchor(&self, key: &'static str, btn: impl IntoElement) -> AnyElement {
+        if self.options.test {
+            div()
+                .relative()
+                .flex()
+                .child(btn)
+                .child(super::layout::anchor_probe(key, self.nav.anchors.clone()))
+                .into_any_element()
+        } else {
+            btn.into_any_element()
+        }
+    }
+    fn browsers_idle(&self) -> bool {
+        // Reuse the existing sampler. Missing snapshots never qualify for automatic browser cleanup.
+        self.snapshot.as_ref().is_some_and(|s| {
+            !s.processes.is_empty()
+                && s.processes.iter().all(|p| {
+                    !["msedge.exe", "chrome.exe", "msedge", "chrome"]
+                        .iter()
+                        .any(|exe| p.name.eq_ignore_ascii_case(exe))
+                })
+        })
+    }
     fn clean_demo(&self) -> bool {
         self.options.test || self.options.fixture.is_some()
     }
@@ -223,12 +316,18 @@ impl Desktop {
             if self.cleanup.memory && self.snapshot.is_none() && !self.clean_demo() {
                 return;
             }
-            self.cleanup.allowed = self.prefs.get("cleanupAllowed", HashSet::<String>::new());
+            if self.cleanup.memory {
+                self.cleanup.allowed = self.prefs.get("cleanupAllowed", HashSet::<String>::new())
+            }
             self.clean_scan(cx)
         }
     }
     fn clean_scan(&mut self, cx: &mut Context<Self>) {
+        self.scan_scope(false, cx)
+    }
+    fn scan_scope(&mut self, deep: bool, cx: &mut Context<Self>) {
         let demo = self.clean_demo();
+        let closed = !self.cleanup.system && !self.cleanup.memory && self.browsers_idle();
         let s = &mut self.cleanup;
         if s.busy() {
             return;
@@ -236,14 +335,23 @@ impl Desktop {
         s.started = true;
         s.limit = 100;
         s.modal = None;
-        s.selected.clear();
+        let sys = s.system;
         s.message.clear();
         let mem = s.memory;
         let d = *s
             .drive
             .get_or_insert_with(|| if demo { 'C' } else { disk::system() });
         if demo {
-            s.data = super::cleanup::demo(mem);
+            s.selected.clear();
+            s.excluded.clear();
+            s.data = if sys {
+                Scan {
+                    info: Some(system_space::example()),
+                    ..Default::default()
+                }
+            } else {
+                super::cleanup::demo(mem)
+            };
             for e in &s.data.rows {
                 if e.kind == Kind::Allowed
                     && let Target::Process(a) = &e.target
@@ -260,7 +368,12 @@ impl Desktop {
         s.stop = Some(stop.clone());
         let token = stop.clone();
         let task = cx.background_executor().spawn(async move {
-            if mem {
+            if sys {
+                Scan {
+                    info: Some(system_space::scan(&token)),
+                    ..Default::default()
+                }
+            } else if mem {
                 memory::scan(
                     snap.as_ref()
                         .map(|x| x.processes.as_slice())
@@ -268,7 +381,7 @@ impl Desktop {
                     &allowed,
                 )
             } else {
-                disk::scan(d, &token)
+                disk::scan(d, &token, deep, closed)
             }
         });
         cx.spawn(async move |this, cx| {
@@ -278,6 +391,9 @@ impl Desktop {
                     return;
                 }
                 this.cleanup.stop = None;
+                this.cleanup.selected.clear();
+                this.cleanup.excluded.clear();
+                this.cleanup.folded = [false; 4];
                 this.cleanup.data = scan;
                 cx.notify()
             });
@@ -305,12 +421,13 @@ impl Desktop {
         }
         let s = &mut self.cleanup;
         match n {
-            0 | 1 => {
-                if s.memory == (n == 1) {
+            0 | 1 | 10 => {
+                if s.memory == (n == 1) && s.system == (n == 10) {
                     return;
                 }
                 s.leave();
                 s.memory = n == 1;
+                s.system = n == 10;
                 self.clean_enter(cx)
             }
             2 => {
@@ -318,11 +435,11 @@ impl Desktop {
                     stop.store(true, Ordering::Relaxed);
                     s.message = tr("cancelled")
                 } else {
-                    self.clean_scan(cx)
+                    self.scan_scope(true, cx)
                 }
             }
             3 => s.modal = Some(Dialog::Help),
-            4 if !s.busy() => s.modal = Some(Dialog::Drives),
+            4 if !s.busy() && !s.system && !s.memory => s.modal = Some(Dialog::Drives),
             5 if !s.busy() => {
                 let ids = s.quick();
                 self.clean_run(&ids, true, false, cx)
@@ -330,11 +447,19 @@ impl Desktop {
             6 if !s.busy() && !s.selected.is_empty() => {
                 let mut ids = s.selected.iter().copied().collect::<Vec<_>>();
                 ids.sort_unstable();
-                s.modal = Some(Dialog::Confirm(ids, false))
+                s.modal = Some(if s.separate(&ids) {
+                    Dialog::Separate
+                } else {
+                    Dialog::Confirm(ids, false, 0)
+                })
             }
             7 => s.selected.clear(),
             8 => s.sort = Some(!s.sort.unwrap_or(false)),
             9 => s.limit += 100,
+            11 if s.system => s.modal = Some(Dialog::Comparison),
+            12 if s.outcome.is_some() => s.modal = Some(Dialog::Outcome(0)),
+            13 => s.modal = Some(Dialog::Coverage),
+            14 => s.modal = Some(Dialog::Filter),
             _ => return,
         }
         cx.notify()
@@ -342,12 +467,19 @@ impl Desktop {
 
     fn clean_run(&mut self, ids: &[usize], quick: bool, force: bool, cx: &mut Context<Self>) {
         let demo = self.clean_demo();
+        let closed = quick && !self.cleanup.memory && self.browsers_idle();
         let s = &mut self.cleanup;
-        if s.busy() || ids.is_empty() || quick && force {
+        if s.system
+            || s.busy()
+            || ids.is_empty()
+            || quick && force
+            || s.separate(ids)
+            || quick && ids != s.quick()
+        {
             return;
         }
         if !quick
-            && !matches!(&s.modal,Some(Dialog::Confirm(expected,f)) if *f==force&&expected==ids)
+            && !matches!(&s.modal,Some(Dialog::Confirm(expected,f,_)) if *f==force&&expected==ids)
         {
             return;
         }
@@ -361,7 +493,11 @@ impl Desktop {
             return;
         }
         s.modal = None;
-        s.selected.clear();
+        if !quick {
+            for id in ids {
+                s.selected.remove(id);
+            }
+        }
         if demo {
             s.message = tr("preview");
             cx.notify();
@@ -374,43 +510,50 @@ impl Desktop {
         let count = items.len();
         let task = cx.background_executor().spawn(async move {
             let space = || if mem { memory::space() } else { disk::space(d) };
-            let before = space().1;
-            let done = if mem {
-                memory::execute(&items, quick, force, &allowed)
+            let before = space();
+            let (done, reasons) = if mem {
+                (memory::execute(&items, quick, force, &allowed), Vec::new())
             } else {
                 // A dedicated STA keeps shell file operations off the render and COM worker threads.
-                std::thread::spawn(move || disk::execute(&items, quick))
+                std::thread::spawn(move || disk::execute(&items, quick, closed))
                     .join()
                     .unwrap_or_default()
             };
             let after = space();
-            (done, after, after.1.saturating_sub(before))
+            (done, reasons, after, before)
         });
         let selected = ids.to_vec();
         cx.spawn(async move |this, cx| {
-            let (done, space, gain) = task.await;
+            let (done, reasons, space, before) = task.await;
             let _ = this.update(cx, |this, cx| {
                 let on_page = this.nav.page == Page::Cleanup;
                 let s = &mut this.cleanup;
                 s.writing = false;
                 if on_page && s.started {
                     s.data.space = space;
-                    let selected: HashSet<_> = done.iter().map(|i| selected[*i]).collect();
-                    let done = done.len();
-                    let mut i = 0;
-                    s.data.rows.retain(|_| {
-                        let keep = !selected.contains(&i);
-                        i += 1;
-                        keep
-                    });
+                    let removed: HashSet<_> = done.iter().map(|i| selected[*i]).collect();
+                    let done = removed.len();
+                    let gain = outcome::net(before, space);
+                    if !mem {
+                        s.outcome = Some(outcome::Report::new(
+                            &s.data.rows,
+                            &selected,
+                            &removed,
+                            &reasons,
+                            before,
+                            space,
+                        ));
+                        s.modal = Some(Dialog::Outcome(0));
+                    }
+                    s.remove_completed(&removed);
                     s.message = format!(
                         "{} {}  ·  {} {}  ·  {} {}  ·  {}",
                         tr("done"),
                         done,
                         tr("skipped"),
                         count - done,
-                        tr("gain"),
-                        bytes(gain),
+                        tr("net"),
+                        gain,
                         tr("rescan")
                     );
                     if mem {
@@ -443,8 +586,19 @@ impl Desktop {
             .child(self.segments(
                 "cleanup-tabs",
                 vec![
-                    (tr("disk"), None, FrontendAction::Clean(0), !m),
+                    (
+                        tr("disk"),
+                        None,
+                        FrontendAction::Clean(0),
+                        !m && !self.cleanup.system,
+                    ),
                     (tr("memory"), None, FrontendAction::Clean(1), m),
+                    (
+                        tr("systemSpace"),
+                        None,
+                        FrontendAction::Clean(10),
+                        self.cleanup.system,
+                    ),
                 ],
                 cx,
             ))
@@ -457,6 +611,9 @@ impl Desktop {
     }
     pub(super) fn clean_view(&self, cx: &Context<Self>) -> AnyElement {
         let s = &self.cleanup;
+        if s.system {
+            return self.space_view(cx);
+        }
         let p = self.nav.palette;
         let m = s.memory;
         let (cap, free) = s.data.space;
@@ -591,12 +748,18 @@ impl Desktop {
                     ),
             );
         let q = self.process.query.trim().to_lowercase();
-        let mut groups: [Vec<Vec<usize>>; 3] = Default::default();
+        let mut groups: [Vec<Vec<usize>>; 4] = Default::default();
         let mut cats = std::collections::BTreeMap::<Kind, Vec<usize>>::new();
+        let mut matches = std::collections::BTreeMap::new();
         for (i, r) in s.data.rows.iter().enumerate() {
+            if s.filter.is_some_and(|g| r.kind.group() != g) {
+                continue;
+            }
             if !q.is_empty()
+                && !*matches
+                    .entry(r.kind)
+                    .or_insert_with(|| tr(r.kind.key()).to_lowercase().contains(&q))
                 && !r.title.to_lowercase().contains(&q)
-                && !tr(r.kind.key()).to_lowercase().contains(&q)
                 && !matches!(&r.target,Target::Process(a)if a.path.to_lowercase().contains(&q))
             {
                 continue;
@@ -649,7 +812,12 @@ impl Desktop {
             .min_h_0()
             .overflow_y_scroll();
         let mut shown = 0;
-        let all = groups.iter().map(Vec::len).sum::<usize>();
+        let all = groups
+            .iter()
+            .zip(s.folded)
+            .filter(|(_, closed)| !*closed)
+            .map(|(v, _)| v.len())
+            .sum::<usize>();
         for (g, list) in groups.iter_mut().enumerate() {
             if list.is_empty() || shown >= s.limit {
                 continue;
@@ -665,10 +833,17 @@ impl Desktop {
                 0 if m => "ready",
                 0 => "recommend",
                 1 => "manual",
+                2 => "uncertain",
                 _ => "protected",
             };
             body = body.child(
                 div()
+                    .id(("clean-section", g))
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.cleanup.folded[g] = !this.cleanup.folded[g];
+                        cx.notify()
+                    }))
                     .px_4()
                     .py_1()
                     .flex()
@@ -677,8 +852,11 @@ impl Desktop {
                     .bg(p.hover)
                     .text_color(p.muted)
                     .child(
-                        icon(["CheckIcon", "ListIcon", "ShieldCheckIcon"][g], p.accent)
-                            .size(px(15.)),
+                        icon(
+                            ["CheckIcon", "ListIcon", "InfoIcon", "ShieldCheckIcon"][g],
+                            p.accent,
+                        )
+                        .size(px(15.)),
                     )
                     .child(
                         div()
@@ -687,8 +865,12 @@ impl Desktop {
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(format!("{}   {}", tr(name), list.len())),
                     )
-                    .child(if num == 0 { "—".into() } else { bytes(num) }),
+                    .child(if num == 0 { "—".into() } else { bytes(num) })
+                    .child(if s.folded[g] { "▸" } else { "▾" }),
             );
+            if s.folded[g] {
+                continue;
+            }
             for v in list.iter() {
                 if shown >= s.limit {
                     break;
@@ -712,7 +894,7 @@ impl Desktop {
                 let mut mark = div()
                     .w(px(19.))
                     .flex_shrink_0()
-                    .when(g == 2, |d| d.child(icon("LockIcon", p.muted).size(px(13.))));
+                    .when(g >= 2, |d| d.child(icon("LockIcon", p.muted).size(px(13.))));
                 if g == 1 {
                     let copy = v.clone();
                     mark = mark.child(
@@ -736,7 +918,7 @@ impl Desktop {
                             })),
                     );
                 }
-                let action = tr(if g == 2 {
+                let action = tr(if g >= 2 {
                     "why"
                 } else if m {
                     "manage"
@@ -787,8 +969,11 @@ impl Desktop {
                         )
                         .child(cell(0.14).truncate().child(tr(match g {
                             0 if m => "allowed",
+                            0 if v.iter().all(|x| s.excluded.contains(x)) => "excluded",
+                            0 if v.iter().any(|x| s.excluded.contains(x)) => "partialSelect",
                             0 => "quickDisk",
                             1 => "manual",
+                            2 => "uncertain",
                             _ => "protect",
                         })))
                         .child(
@@ -842,8 +1027,8 @@ impl Desktop {
             s.message.clone()
         } else if self.clean_demo() {
             tr("preview")
-        } else if s.data.skipped > 0 {
-            format!("{}  ·  {} {}", tr("partial"), tr("skipped"), s.data.skipped)
+        } else if !m {
+            tr("scopeHint")
         } else {
             tr(if m { "memHint" } else { "diskHint" })
         };
@@ -856,7 +1041,38 @@ impl Desktop {
             .px_3()
             .py_2()
             .text_color(p.muted)
+            .when(!m, |d| {
+                d.child(
+                    self.btn_small(
+                        "clean-filter",
+                        tr(
+                            ["recommend", "manual", "uncertain", "protected", "allItems"]
+                                [s.filter.unwrap_or(4)],
+                        ),
+                        None,
+                        Plain,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.clean_action(14, cx))),
+                )
+            })
             .child(div().flex_1().min_w_0().truncate().child(hint))
+            .when(!m && s.data.skipped > 0, |d| {
+                d.child(
+                    self.btn_small(
+                        "clean-coverage",
+                        format!("{} {}", tr("skipped"), s.data.skipped),
+                        None,
+                        Plain,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.clean_action(13, cx))),
+                )
+            })
+            .when(s.outcome.is_some(), |d| {
+                d.child(
+                    self.btn_small("clean-result", tr("result"), None, Plain)
+                        .on_click(cx.listener(|this, _, _, cx| this.clean_action(12, cx))),
+                )
+            })
             .when(!selected.is_empty(), |d| {
                 d.child(
                     self.btn_small("clean-clear", tr("clear"), None, Plain)
@@ -864,14 +1080,17 @@ impl Desktop {
                 )
             })
             .child(
-                self.btn(
-                    "clean-selected",
-                    tr(if m { "closeSelected" } else { "cleanSelected" }),
-                    None,
-                    Plain,
-                )
-                .inert_dimmed(s.busy() || selected.is_empty())
-                .on_click(cx.listener(|this, _, _, cx| this.clean_action(6, cx))),
+                self.clean_anchor(
+                    "cleanup-confirm",
+                    self.btn(
+                        "clean-selected",
+                        tr(if m { "closeSelected" } else { "cleanSelected" }),
+                        None,
+                        Plain,
+                    )
+                    .inert_dimmed(s.busy() || selected.is_empty())
+                    .on_click(cx.listener(|this, _, _, cx| this.clean_action(6, cx))),
+                ),
             );
         div()
             .flex_1()
@@ -934,6 +1153,114 @@ impl Desktop {
             .flex_wrap()
             .gap_2();
         let title = match dlg {
+            Dialog::SpaceDetail(i) => {
+                let (key, desc, value) = s.data.info.as_ref()?.rows.get(*i)?;
+                body = body.child(desc.clone()).child(value.clone()).child(tr(
+                    if key == &tr("hibernate") || key == &tr("battery") {
+                        "powerHint"
+                    } else if key == &tr("dumps") {
+                        "dumpHint"
+                    } else {
+                        "compareHint"
+                    },
+                ));
+                key.clone()
+            }
+            Dialog::Comparison => {
+                if let Some(info) = &s.data.info {
+                    for row in &info.comparison {
+                        body = body.child(div().py_2().child(row.clone()))
+                    }
+                }
+                body = body.child(tr("compareHint")).child(tr("powerHint"));
+                tr("compare")
+            }
+            Dialog::Outcome(page) => {
+                let report = s.outcome.as_ref()?;
+                body = body.child(report.content(*page));
+                let page = *page;
+                let pages = report.pages();
+                if pages > 1 {
+                    actions = actions.child(format!("{} / {pages}", page + 1));
+                    for (key, num) in [
+                        ("prev", page.checked_sub(1)),
+                        ("next", (page + 1 < pages).then_some(page + 1)),
+                    ] {
+                        if let Some(num) = num {
+                            actions = actions.child(self.btn(key, tr(key), None, Plain).on_click(
+                                cx.listener(move |this, _, _, cx| {
+                                    this.clean_dialog(Some(Dialog::Outcome(num)), cx)
+                                }),
+                            ))
+                        }
+                    }
+                }
+                tr("result")
+            }
+            Dialog::Coverage => {
+                body = body.child(tr("coverageHint"));
+                format!("{} {}", tr("skipped"), s.data.skipped)
+            }
+            Dialog::Filter => {
+                for (n, k) in ["recommend", "manual", "uncertain", "protected", "allItems"]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let group = (n != 4).then_some(n);
+                    body = body.child(
+                        self.btn(
+                            format!("clean-filter-{n}"),
+                            tr(k),
+                            None,
+                            if group == s.filter { Accent } else { Plain },
+                        )
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.cleanup.filter = group;
+                            this.cleanup.folded = [false; 4];
+                            this.clean_dialog(None, cx)
+                        })),
+                    )
+                }
+                tr("handling")
+            }
+            Dialog::Separate => {
+                body = body.child(tr("separateHint"));
+                for (key, kind) in [
+                    ("bin", Some(Kind::Bin)),
+                    ("backup", Some(Kind::Backup)),
+                    ("manual", None),
+                ] {
+                    let mut ids = s
+                        .selected
+                        .iter()
+                        .copied()
+                        .filter(|&i| {
+                            let k = s.data.rows[i].kind;
+                            kind.map_or(!matches!(k, Kind::Bin | Kind::Backup), |x| x == k)
+                        })
+                        .collect::<Vec<_>>();
+                    if !ids.is_empty() {
+                        ids.sort_unstable();
+                        body = body.child(
+                            self.btn(
+                                format!("clean-only-{key}"),
+                                format!("{} · {}", tr(key), ids.len()),
+                                None,
+                                Plain,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _, _, cx| {
+                                    this.clean_dialog(
+                                        Some(Dialog::Confirm(ids.clone(), false, 0)),
+                                        cx,
+                                    )
+                                },
+                            )),
+                        )
+                    }
+                }
+                tr("confirm")
+            }
             Dialog::Help => {
                 if s.memory && !s.allowed.is_empty() {
                     actions = actions.child(
@@ -947,7 +1274,16 @@ impl Desktop {
                             })),
                     );
                 }
-                body = body.child(tr(if s.memory { "memoryHelp" } else { "diskHelp" }));
+                body = body.child(tr(if s.system {
+                    "compareHint"
+                } else if s.memory {
+                    "memoryHelp"
+                } else {
+                    "diskHelp"
+                }));
+                if !s.memory && !s.system {
+                    body = body.child(tr("scopeHint"))
+                }
                 tr("help")
             }
             Dialog::Drives => {
@@ -990,7 +1326,7 @@ impl Desktop {
                 );
                 tr("allow")
             }
-            Dialog::Confirm(ids, force) => {
+            Dialog::Confirm(ids, force, page) => {
                 let force = *force;
                 let bin = ids.iter().any(|i| s.data.rows[*i].kind == Kind::Bin);
                 let files = ids.iter().any(|i| s.data.rows[*i].kind != Kind::Bin);
@@ -1006,21 +1342,60 @@ impl Desktop {
                 if bin {
                     body = body.child(div().font_weight(FontWeight::SEMIBOLD).child(tr("binWarn")))
                 }
+                if !s.memory {
+                    let size = ids.iter().map(|&i| s.data.rows[i].size).sum::<u64>();
+                    body = body.child(format!(
+                        "{} {}   ·   {} {}",
+                        tr("space"),
+                        bytes(size),
+                        tr("estimate"),
+                        if bin { bytes(size) } else { bytes(0) }
+                    ));
+                    if ids.iter().any(|&i| s.data.rows[i].kind == Kind::Backup) {
+                        body = body.child(tr("backupHint"))
+                    }
+                }
+                let page = *page;
                 let mut list = div()
-                    .id("clean-confirm-list")
+                    .id(("clean-confirm-list", page))
                     .max_h(px(220.))
                     .overflow_y_scroll();
-                for &i in ids.iter().take(100) {
+                for &i in ids.iter().skip(100 * page).take(100) {
                     let e = &s.data.rows[i];
                     list = list.child(div().py_1().child(format!(
-                        "{}   ·   {}",
+                        "{}   ·   {}   ·   {}",
+                        tr(e.kind.key()),
                         e.title,
                         bytes(e.size)
                     )));
                 }
                 body = body.child(list);
-                if ids.len() > 100 {
-                    body = body.child(tr("first"))
+                let pages = ids.len().div_ceil(100);
+                if pages > 1 {
+                    let mut controls = div()
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(format!("{} / {pages}", page + 1));
+                    for (key, n) in [
+                        ("prev", page.checked_sub(1)),
+                        ("next", (page + 1 < pages).then_some(page + 1)),
+                    ] {
+                        if let Some(n) = n {
+                            controls = controls.child(
+                                self.btn_small(key, tr(key), None, Plain)
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        if let Some(Dialog::Confirm(_, _, ref mut current)) =
+                                            this.cleanup.modal
+                                        {
+                                            *current = n;
+                                            cx.notify()
+                                        }
+                                    })),
+                            )
+                        }
+                    }
+                    body = body.child(controls)
                 }
                 let selected = ids.clone();
                 actions = actions.child(
@@ -1050,6 +1425,15 @@ impl Desktop {
                         .text_color(p.muted)
                         .child(tr(&format!("{}Hint", r.kind.key()))),
                 );
+                if r.kind == Kind::Swap {
+                    actions = actions.child(
+                        self.btn("clean-space", tr("systemSpace"), None, Accent)
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.cleanup.modal = None;
+                                this.clean_action(10, cx)
+                            })),
+                    )
+                }
                 if let Target::Process(a) = &r.target {
                     body = body.child(a.path.clone());
                     if s.allowed.contains(&a.key) {
@@ -1060,26 +1444,30 @@ impl Desktop {
                                 })),
                         );
                     } else {
-                        actions = actions.child(
+                        actions = actions.child(self.clean_anchor(
+                            "cleanup-consent",
                             self.btn("clean-allow", tr("allow"), None, Plain).on_click(
                                 cx.listener(move |this, _, _, cx| {
                                     this.clean_dialog(Some(Dialog::Consent(i)), cx)
                                 }),
                             ),
-                        );
+                        ));
                     }
                 }
                 if r.kind == Kind::App {
-                    actions = actions.child(
-                        self.btn("clean-force", tr("force"), None, Plain)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.clean_dialog(Some(Dialog::Confirm(vec![i], true)), cx)
-                            })),
-                    );
+                    actions =
+                        actions.child(self.clean_anchor(
+                            "cleanup-force",
+                            self.btn("clean-force", tr("force"), None, Plain).on_click(
+                                cx.listener(move |this, _, _, cx| {
+                                    this.clean_dialog(Some(Dialog::Confirm(vec![i], true, 0)), cx)
+                                }),
+                            ),
+                        ));
                     actions = actions.child(
                         self.btn("clean-close-app", tr("closeApp"), None, Accent)
                             .on_click(cx.listener(move |this, _, _, cx| {
-                                this.clean_dialog(Some(Dialog::Confirm(vec![i], false)), cx)
+                                this.clean_dialog(Some(Dialog::Confirm(vec![i], false, 0)), cx)
                             })),
                     );
                 }
@@ -1090,7 +1478,12 @@ impl Desktop {
                 const PAGE: usize = 40;
                 for &idx in ids.iter().skip(*page * PAGE).take(PAGE) {
                     let e = &s.data.rows[idx];
-                    let checked = s.selected.contains(&idx);
+                    let auto = e.kind.group() == 0;
+                    let checked = if auto {
+                        !s.excluded.contains(&idx)
+                    } else {
+                        s.selected.contains(&idx)
+                    };
                     let mut line = div()
                         .py_2()
                         .border_b_1()
@@ -1098,7 +1491,7 @@ impl Desktop {
                         .flex()
                         .gap_2()
                         .items_center();
-                    if e.kind.group() == 1 && !s.memory {
+                    if e.kind.group() <= 1 && !s.memory {
                         line = line.child(
                             self.btn_small(
                                 format!("clean-one-{idx}"),
@@ -1108,19 +1501,33 @@ impl Desktop {
                             )
                             .on_click(cx.listener(
                                 move |this, _, _, cx| {
-                                    this.cleanup.toggle(&[idx]);
+                                    if auto {
+                                        if !this.cleanup.excluded.remove(&idx) {
+                                            this.cleanup.excluded.insert(idx);
+                                        }
+                                    } else {
+                                        this.cleanup.toggle(&[idx])
+                                    }
                                     cx.notify()
                                 },
                             )),
                         );
                     }
                     list = list.child(
-                        line.child(div().flex_1().min_w_0().child(e.title.clone()))
-                            .child(div().text_color(p.muted).child(if e.size > 0 {
-                                bytes(e.size)
-                            } else {
-                                "—".into()
-                            })),
+                        line.child(div().flex_1().min_w_0().child(match &e.target {
+                            Target::Copy(copy) => {
+                                format!("{}\n{} · {}", e.title, tr("kept"), copy.keep.display())
+                            }
+                            Target::File(_, id) if id.bytes != e.size => {
+                                format!("{}\n{} · {}", e.title, tr("logical"), bytes(id.bytes))
+                            }
+                            _ => e.title.clone(),
+                        }))
+                        .child(div().text_color(p.muted).child(if e.size > 0 {
+                            bytes(e.size)
+                        } else {
+                            "—".into()
+                        })),
                     );
                 }
                 body = body.child(list);
@@ -1199,6 +1606,24 @@ impl Desktop {
 mod tests {
     use super::{Arc, AtomicBool, Cleanup, Ordering, demo};
     #[test]
+    fn cleanup_releases_large_scan_state_on_leave() {
+        let mut view = Cleanup {
+            data: demo(false),
+            ..Default::default()
+        };
+        let row = view.data.rows[0].clone();
+        view.data.rows.resize(super::disk::LIMIT, row);
+        view.excluded.extend(0..super::disk::LIMIT);
+        view.selected.insert(0);
+        view.allowed.insert(String::from("sample"));
+        assert!(view.quick().is_empty());
+        view.leave();
+        assert_eq!(view.data.rows.capacity(), 0);
+        assert_eq!(view.excluded.capacity(), 0);
+        assert_eq!(view.selected.capacity(), 0);
+        assert_eq!(view.allowed.capacity(), 0);
+    }
+    #[test]
     fn cleanup_quick_and_manual_scopes_are_disjoint() {
         for memory in [false, true] {
             let mut s = Cleanup {
@@ -1209,7 +1634,7 @@ mod tests {
             let ids = (0..s.data.rows.len()).collect::<Vec<_>>();
             s.toggle(&ids);
             assert_eq!(s.quick(), vec![0, 1]);
-            assert_eq!(s.selected.len(), if memory { 3 } else { 5 });
+            assert_eq!(s.selected.len(), if memory { 3 } else { 4 });
             assert!(s.selected.iter().all(|&i| s.data.rows[i].kind.group() == 1));
             let stop = Arc::new(AtomicBool::new(false));
             s.stop = Some(stop.clone());

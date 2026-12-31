@@ -4,6 +4,14 @@
 
 Argus 各版本的用户可见变更。版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)；本文件由 `pnpm release` 根据 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/) 提交信息生成，发布说明取自对应条目，其他语言的版本由本文件逐条翻译而来。
 
+## [0.8.6](https://github.com/ZYL88669/ArgusPro/compare/v0.8.5...v0.8.6) - 2026-12-31
+
+### 新功能
+
+- 路由页可管理 IPv4 默认路由（`0.0.0.0/0`），调整路由与网卡跃点并设置首选出口。默认路由变更后须在 15 秒内确认，否则尝试自动还原。
+- 路由表仅在页面可见时按需检查变动，减少重复读取。
+- 「清理」页新增系统空间分析，并可按组复查待清理文件。
+
 ## [0.8.5](https://github.com/ZYL88669/ArgusPro/compare/v0.8.4...v0.8.5) - 2026-12-21
 
 ### 新功能

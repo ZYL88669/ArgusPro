@@ -4,6 +4,14 @@
 
 User-visible changes in each Argus release. Versions follow [Semantic Versioning](https://semver.org/). This file is translated from the [Simplified Chinese changelog](zh-CN.md), entry for entry.
 
+## [0.8.6](https://github.com/ZYL88669/ArgusPro/compare/v0.8.5...v0.8.6) - 2026-12-31
+
+### Features
+
+- Routes can manage IPv4 default routes (`0.0.0.0/0`), adjust route and adapter metrics, and set the preferred egress. Confirm a default route change within 15 seconds; otherwise an automatic rollback is attempted.
+- The route table checks for changes on demand only while the page is visible, reducing redundant reads.
+- Cleanup adds system space analysis and lets you review files awaiting cleanup in groups.
+
 ## [0.8.5](https://github.com/ZYL88669/ArgusPro/compare/v0.8.4...v0.8.5) - 2026-12-21
 
 ### Features

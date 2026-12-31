@@ -1,0 +1,16 @@
+{
+ "about":"ArgusPro isolated default-route view. Verifies the default-route context menu, edit dialog, and preferred-route confirmation with simulated data only; it never changes system routes.",
+ "window":[1152,720],
+ "steps":[
+   {"control":{"page":"routes","theme":"light","motion":"off","uiMotion":"off","pointerOutside":true},"wait":1500,"capture":"routes-default"},
+   {"control":{"mouse":{"type":"down","button":"right","x":130,"y":148}},"wait":140},
+   {"control":{"mouse":{"type":"up","button":"right","x":130,"y":148}},"wait":350,"capture":"default-menu","inspect":"menu","label":"default-menu","expect":{"state.open":true,"state.keyboard":true,"state.items.length":10,"state.items.2":""}},
+   {"control":{"keys":["down","enter"]},"wait":400,"capture":"default-edit","inspect":"layout","label":"default-edit","expect":{"routeTable.selected":"0.0.0.0/0","routeTable.editor":"edit","routeTable.delete":false}},
+   {"control":{"keys":["escape"]},"wait":300,"inspect":"layout","label":"edit-closed","expect":{"routeTable.editor":null}},
+   {"control":{"mouse":{"type":"down","button":"right","x":130,"y":148}},"wait":140},
+   {"control":{"mouse":{"type":"up","button":"right","x":130,"y":148}},"wait":300,"inspect":"menu","label":"preferred-menu","expect":{"state.open":true,"state.keyboard":true,"state.items.length":10,"state.items.2":""}},
+   {"control":{"keys":["down","down"]},"wait":80,"inspect":"menu","label":"preferred-focus","expect":{"state.focus.in":"menu","state.focus.index":3}},
+   {"control":{"keys":["enter"]},"wait":400,"capture":"default-preferred","inspect":"layout","label":"default-preferred","expect":{"routeTable.selected":"0.0.0.0/0","routeTable.editor":null,"routeTable.delete":false}},
+   {"control":{"keys":["escape"]},"wait":300}
+ ]
+}

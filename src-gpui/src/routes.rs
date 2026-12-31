@@ -1,8 +1,16 @@
 //! ArgusPro IPv4 routes. Only typed, revalidated requests reach the privileged child.
+pub mod defaults;
+
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
-use std::{net::Ipv4Addr as Ip, os::windows::process::CommandExt, process::Command};
+use std::{
+    io::Write,
+    net::Ipv4Addr as Ip,
+    os::windows::process::CommandExt,
+    process::{Command, Stdio},
+};
 const SCRIPT: &str = include_str!("routes.ps1");
+const POWERSHELL_COMMAND: &str = r#"$ErrorActionPreference='Stop'; [Console]::InputEncoding=[Text.UTF8Encoding]::new($false); & ([ScriptBlock]::Create([Console]::In.ReadToEnd())); exit $LASTEXITCODE"#;
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Card {
     pub index: u32,
@@ -24,6 +32,8 @@ pub struct Route {
 pub struct Snapshot {
     pub cards: Vec<Card>,
     pub rows: Vec<Route>,
+    #[serde(default)]
+    pub interfaces: Vec<defaults::Interface>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Change {
@@ -148,22 +158,41 @@ impl Change {
                 .is_none_or(|r| self.same_key || !s.rows.iter().any(|x| x.key() == r.key()))
     }
 }
+pub(super) fn run_script(setup: &str) -> Result<std::process::Output, &'static str> {
+    let mut path = std::path::PathBuf::from(std::env::var_os("SystemRoot").ok_or("readError")?);
+    path.push(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+    let mut child = Command::new(path)
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            POWERSHELL_COMMAND,
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .creation_flags(0x08000000)
+        .spawn()
+        .map_err(|_| "readError")?;
+    if let Some(mut input) = child.stdin.take() {
+        let script = format!("{setup}\n{SCRIPT}");
+        if input.write_all(script.as_bytes()).is_err() {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err("readError");
+        }
+    }
+    child.wait_with_output().map_err(|_| "readError")
+}
 fn invoke(change: Option<&Change>) -> Result<Vec<u8>, &'static str> {
     let setup = match change {
-        None => "$change=$null;".to_string(),
+        None => "$argusAction='snapshot';".to_string(),
         Some(c) => format!(
-            "$change=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{}')) | ConvertFrom-Json;",
+            "$argusAction='change'; $change=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{}')) | ConvertFrom-Json;",
             STANDARD.encode(serde_json::to_vec(c).map_err(|_| "invalid")?)
         ),
     };
-    let mut path = std::path::PathBuf::from(std::env::var_os("SystemRoot").ok_or("readError")?);
-    path.push(r"System32\WindowsPowerShell\v1.0\powershell.exe");
-    let out = Command::new(path)
-        .args(["-NoProfile", "-NonInteractive", "-Command"])
-        .arg(setup + SCRIPT)
-        .creation_flags(0x08000000)
-        .output()
-        .map_err(|_| "readError")?;
+    let out = run_script(&setup)?;
     if out.status.success() {
         Ok(out.stdout)
     } else {
@@ -193,17 +222,18 @@ fn apply(encoded: &str) -> Result<(), &'static str> {
     }
 }
 pub fn run_mode() -> Option<i32> {
-    let mut args = std::env::args_os().skip(1);
-    if args.next()?.to_str()? != "--arguspro-route-change" {
-        return None;
+    let args = std::env::args_os().skip(1).collect::<Vec<_>>();
+    match args.first().and_then(|value| value.to_str())? {
+        "--arguspro-route-change" => Some(
+            match args.get(1).and_then(|value| value.to_str()).map(apply) {
+                Some(Ok(())) => 0,
+                Some(Err("stale" | "duplicate" | "adapter" | "invalid")) => 2,
+                Some(Err(_)) | None => 1,
+            },
+        ),
+        "--arguspro-route-default" => Some(defaults::run_mode(&args[1..])),
+        _ => None,
     }
-    Some(
-        match args.next().as_deref().and_then(|x| x.to_str()).map(apply) {
-            Some(Ok(())) => 0,
-            Some(Err("stale" | "duplicate" | "adapter" | "invalid")) => 2,
-            _ => 1,
-        },
-    )
 }
 pub fn elevate(req: &Change) -> Result<(), &'static str> {
     use windows::{
@@ -280,6 +310,12 @@ mod tests {
             Snapshot {
                 cards: vec![card.clone()],
                 rows: vec![],
+                interfaces: vec![defaults::Interface {
+                    index: 11,
+                    metric: 25,
+                    automatic: true,
+                    connected: true,
+                }],
             },
             route,
             card,

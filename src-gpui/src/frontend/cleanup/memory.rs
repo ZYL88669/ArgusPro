@@ -60,6 +60,18 @@ fn token(h: HANDLE) -> Option<Box<[usize; 64]>> {
     // TOKEN_USER points into its own allocation. Keep it in place until EqualSid returns.
     Some(buf)
 }
+pub(super) fn current_sid() -> Option<String> {
+    use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
+    let me = token(unsafe { GetCurrentProcess() })?;
+    let sid = unsafe { (*me.as_ptr().cast::<TOKEN_USER>()).User.Sid };
+    let mut value = PWSTR::null();
+    unsafe { ConvertSidToStringSidW(sid, &mut value) }.ok()?;
+    let text = unsafe { value.to_string() }.ok();
+    unsafe {
+        let _ = LocalFree(Some(HLOCAL(value.0.cast())));
+    }
+    text
+}
 fn same_user(h: HANDLE) -> Option<()> {
     let sid = |b: &[usize; 64]| unsafe { (*b.as_ptr().cast::<TOKEN_USER>()).User.Sid };
     let me = token(unsafe { GetCurrentProcess() })?;

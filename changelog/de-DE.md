@@ -4,6 +4,14 @@
 
 Für Benutzer sichtbare Änderungen der einzelnen Argus-Versionen. Die Versionsnummern folgen der [semantischen Versionierung](https://semver.org/lang/de/). Diese Datei ist eine Übersetzung des [vereinfachten chinesischen Änderungsprotokolls](zh-CN.md) und entspricht ihm Eintrag für Eintrag.
 
+## [0.8.6](https://github.com/ZYL88669/ArgusPro/compare/v0.8.5...v0.8.6) - 2026-12-31
+
+### Neue Funktionen
+
+- Die Seite „Routen“ unterstützt die Verwaltung von IPv4-Standardrouten (`0.0.0.0/0`), das Anpassen der Routen- und Adaptermetriken und das Festlegen des bevorzugten Ausgangs. Änderungen an Standardrouten müssen innerhalb von 15 Sekunden bestätigt werden; andernfalls wird versucht, sie automatisch zurückzusetzen.
+- Die Routentabelle prüft Änderungen nur bei Bedarf, solange die Seite sichtbar ist, und verringert dadurch redundante Lesezugriffe.
+- Die Seite „Bereinigung“ bietet jetzt eine Analyse des Systemplatzes und eine gruppierte Prüfung der zur Bereinigung anstehenden Dateien.
+
 ## [0.8.5](https://github.com/ZYL88669/ArgusPro/compare/v0.8.4...v0.8.5) - 2026-12-21
 
 ### Neue Funktionen

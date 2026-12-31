@@ -4,6 +4,14 @@
 
 Modifications visibles par les utilisateurs dans chaque version d’Argus. Les numéros de version suivent la [gestion sémantique de version](https://semver.org/lang/fr/). Ce fichier est traduit du [journal des modifications en chinois simplifié](zh-CN.md), auquel il correspond entrée par entrée.
 
+## [0.8.6](https://github.com/ZYL88669/ArgusPro/compare/v0.8.5...v0.8.6) - 2026-12-31
+
+### Nouvelles fonctionnalités
+
+- La page Routage permet de gérer les routes IPv4 par défaut (`0.0.0.0/0`), de régler les métriques de route et d’adaptateur et de définir la sortie préférée. Toute modification d’une route par défaut doit être confirmée dans les 15 secondes ; sinon, une restauration automatique est tentée.
+- La table de routage vérifie les modifications à la demande uniquement lorsque la page est visible, ce qui réduit les lectures redondantes.
+- La page Nettoyage ajoute une analyse de l’espace système et permet de vérifier par groupes les fichiers à nettoyer.
+
 ## [0.8.5](https://github.com/ZYL88669/ArgusPro/compare/v0.8.4...v0.8.5) - 2026-12-21
 
 ### Nouvelles fonctionnalités

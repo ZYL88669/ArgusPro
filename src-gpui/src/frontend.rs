@@ -38,6 +38,7 @@ mod regions;
 mod release_notes;
 mod reorder;
 mod route_page;
+mod route_poll;
 mod scrollbar;
 mod shift;
 mod star;
@@ -334,6 +335,7 @@ struct WorkCounters {
 }
 struct Desktop {
     routes: route_page::RoutePage,
+    route_poll: route_poll::PollState,
     cleanup: cleanup::Cleanup,
     split: app_routes::Split,
     // ---- Core runtime, host & sampler -----------------------------------------
@@ -399,6 +401,40 @@ struct Desktop {
 impl Desktop {
     fn process_image(&self, id: u32) -> Option<Arc<Image>> {
         self.process.icons.borrow_mut().get(id)
+    }
+
+    fn route_poll_ready(&mut self) -> bool {
+        self.nav.page == Page::Routes
+            && !self.split.tab
+            && !self.routes.dialog_open()
+            && self.overlay.popup.is_none()
+            && self.routes.poll_ready()
+            && self.host.get_window("main").is_some_and(|window| {
+                window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false)
+            })
+    }
+
+    fn poll_routes_if_changed(&mut self, cx: &mut Context<Self>) {
+        if !self.route_poll_ready() || !self.route_poll.begin(Instant::now()) {
+            return;
+        }
+        let task = cx
+            .background_executor()
+            .spawn(async move { route_poll::read_signature() });
+        cx.spawn(async move |this, cx| {
+            let result = task.await;
+            let _ = this.update(cx, |this, cx| {
+                let ready = this.route_poll_ready();
+                let action = this.route_poll.finish(Instant::now(), result, ready);
+                if matches!(
+                    action,
+                    route_poll::Action::Changed | route_poll::Action::Calibration
+                ) {
+                    this.route_refresh(cx);
+                }
+            });
+        })
+        .detach();
     }
 
     fn icon_png(&self, id: u32) -> Option<Arc<[u8]>> {
@@ -481,6 +517,7 @@ impl Desktop {
         let interval = prefs.get("interval", 1000);
         let mut this = Self {
             routes: Default::default(),
+            route_poll: Default::default(),
             cleanup: Default::default(),
             split: Default::default(),
             host: host.clone(),
@@ -776,9 +813,19 @@ impl Desktop {
                             w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false)
                         }) {
                             this.hidden_since = None;
+                            if this.nav.page != Page::Routes {
+                                this.route_poll.reset();
+                            }
                             if this.last_poll.elapsed() >= this.poll_interval() {
                                 this.last_poll = Instant::now();
-                                this.poll_page(window, cx);
+                                if this.nav.page == Page::Routes
+                                    && !this.options.test
+                                    && this.options.fixture.is_none()
+                                {
+                                    this.poll_routes_if_changed(cx);
+                                } else {
+                                    this.poll_page(window, cx);
+                                }
                             }
                             this.prefetch(window, cx);
                             // The privilege badge follows the service: it may start after Argus.

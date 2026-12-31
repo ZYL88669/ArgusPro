@@ -1,5 +1,8 @@
 //! Read-only discovery and separately validated cleanup. Never traverse links.
 use super::{Entry, Kind, Scan, Target};
+#[path = "cleanup_rules.rs"]
+mod rules;
+pub(super) use rules::CopyCheck;
 use std::{
     fs::{self, File, OpenOptions},
     os::windows::{
@@ -76,14 +79,16 @@ const UNSAFE: u32 = 0x400 | 0x1000 | 0x4000 | 0x4 | 0x40000 | 0x400000;
 fn directory(path: &Path) -> bool {
     path.is_absolute()
         && path.ancestors().all(|p| {
-            fs::symlink_metadata(p).is_ok_and(|m| m.is_dir() && m.file_attributes() & 0x400 == 0)
+            fs::symlink_metadata(p)
+                .is_ok_and(|m| m.is_dir() && m.file_attributes() & (UNSAFE & !4) == 0)
         })
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Stamp {
     volume: u32,
     index: u64,
-    bytes: u64,
+    pub(super) bytes: u64,
+    allocated: u64,
     written: u64,
 }
 fn handle(f: &File) -> HANDLE {
@@ -96,10 +101,41 @@ fn stamp(f: &File) -> Option<Stamp> {
         return None;
     }
     let m = f.metadata().ok()?;
+    let mut info = FILE_STANDARD_INFO::default();
+    unsafe {
+        GetFileInformationByHandleEx(
+            handle(f),
+            FileStandardInfo,
+            (&raw mut info).cast(),
+            std::mem::size_of::<FILE_STANDARD_INFO>() as u32,
+        )
+    }
+    .ok()?;
+    if info.DeletePending != 0 || info.NumberOfLinks != 1 {
+        return None;
+    }
     Some(Stamp {
         volume: i.dwVolumeSerialNumber,
         index: (i.nFileIndexHigh as u64) << 32 | i.nFileIndexLow as u64,
         bytes: m.len(),
+        allocated: if i.dwFileAttributes
+            & (FILE_ATTRIBUTE_SPARSE_FILE.0 | FILE_ATTRIBUTE_COMPRESSED.0)
+            != 0
+        {
+            let mut compressed = FILE_COMPRESSION_INFO::default();
+            unsafe {
+                GetFileInformationByHandleEx(
+                    handle(f),
+                    FileCompressionInfo,
+                    (&raw mut compressed).cast(),
+                    std::mem::size_of::<FILE_COMPRESSION_INFO>() as u32,
+                )
+            }
+            .ok()?;
+            compressed.CompressedFileSize.try_into().ok()?
+        } else {
+            info.AllocationSize.try_into().ok()?
+        },
         written: m.last_write_time(),
     })
 }
@@ -144,13 +180,18 @@ fn candidate(path: &Path, kind: Kind, m: &fs::Metadata) -> Option<Entry> {
     Some(Entry {
         kind,
         title: path.to_str()?.into(),
-        size: m.len(),
+        size: id.allocated,
         target: Target::File(path.to_owned(), id),
     })
 }
-const LIMIT: usize = 20000;
+pub(super) const LIMIT: usize = 20000;
+const VISIT_LIMIT: usize = 250_000;
 fn walk(scan: &mut Scan, base: &Path, kind: Kind, stop: &AtomicBool, excluded: &[PathBuf]) {
     if !directory(base) {
+        if !matches!(fs::symlink_metadata(base),Err(ref e) if e.kind()==std::io::ErrorKind::NotFound)
+        {
+            scan.skipped += 1
+        }
         return;
     }
     let now = SystemTime::now();
@@ -158,6 +199,10 @@ fn walk(scan: &mut Scan, base: &Path, kind: Kind, stop: &AtomicBool, excluded: &
     while let Some(dir) = stack.pop() {
         if stop.load(Ordering::Relaxed) {
             return;
+        }
+        if !directory(&dir) {
+            scan.skipped += 1;
+            continue;
         }
         let Ok(entries) = fs::read_dir(dir) else {
             scan.skipped += 1;
@@ -167,6 +212,11 @@ fn walk(scan: &mut Scan, base: &Path, kind: Kind, stop: &AtomicBool, excluded: &
             if stop.load(Ordering::Relaxed) {
                 return;
             }
+            if scan.visited >= VISIT_LIMIT || scan.rows.len() >= LIMIT {
+                scan.skipped += 1;
+                return;
+            }
+            scan.visited += 1;
             let Ok(item) = item else {
                 scan.skipped += 1;
                 continue;
@@ -176,17 +226,24 @@ fn walk(scan: &mut Scan, base: &Path, kind: Kind, stop: &AtomicBool, excluded: &
                 continue;
             };
             if m.file_attributes() & UNSAFE != 0 {
+                scan.skipped += 1;
+                if m.file_attributes() & (0x1000 | 0x40000 | 0x400000) != 0 {
+                    scan.offline += 1
+                }
                 continue;
             }
             let path = item.path();
             if m.is_dir() {
-                if kind == Kind::Cache {
+                if matches!(kind, Kind::Cache | Kind::Browser | Kind::Thumb) {
                     continue;
                 }
                 if excluded.contains(&path)
                     || m.file_attributes() & 2 != 0
                     || path.components().count() > 64
                 {
+                    if !excluded.contains(&path) {
+                        scan.skipped += 1
+                    }
                     continue;
                 }
                 let name = item.file_name().to_string_lossy().to_lowercase();
@@ -204,6 +261,16 @@ fn walk(scan: &mut Scan, base: &Path, kind: Kind, stop: &AtomicBool, excluded: &
                             | "msocache"
                             | "boot"
                             | "users"
+                            | ".git"
+                            | ".svn"
+                            | "node_modules"
+                            | ".cargo"
+                            | "target"
+                            | ".codex"
+                            | ".orca"
+                            | "wechat files"
+                            | "xwechat_files"
+                            | "tencent files"
                     )
                 {
                     continue;
@@ -215,7 +282,12 @@ fn walk(scan: &mut Scan, base: &Path, kind: Kind, stop: &AtomicBool, excluded: &
                 }
                 continue;
             }
+            let build_artifact = kind == Kind::Large
+                && path
+                    .extension()
+                    .is_some_and(|e| e.eq_ignore_ascii_case("obj") || e.eq_ignore_ascii_case("a"));
             if kind == Kind::Large
+                && !build_artifact
                 && (m.len() < 1 << 30
                     || !matches!(
                         path.extension()
@@ -248,15 +320,50 @@ fn walk(scan: &mut Scan, base: &Path, kind: Kind, stop: &AtomicBool, excluded: &
             if kind == Kind::Cache && !cache(&path, base, &m, now) {
                 continue;
             }
-            if scan.rows.len() >= LIMIT {
-                scan.skipped += 1;
-                return;
+            let Some(class) = rules::classify(&path, kind, &m, now) else {
+                continue;
+            };
+            if build_artifact && class != Kind::Build {
+                continue;
             }
-            if let Some(e) = candidate(&path, kind, &m) {
+            if let Some(mut e) = candidate(&path, class, &m) {
+                let Target::File(_, id) = &e.target else {
+                    continue;
+                };
+                if !scan.seen.insert((id.volume, id.index)) {
+                    continue;
+                }
+                if matches!(class, Kind::Cache | Kind::Browser | Kind::Thumb)
+                    && open(&path, true).is_none()
+                {
+                    e.kind = Kind::InUse
+                }
                 scan.rows.push(e)
+            } else if m.len() > 0 {
+                scan.skipped += 1
             }
         }
     }
+}
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) struct BinState {
+    count: i64,
+    created: u64,
+    changed: u64,
+}
+fn bin_state(d: char, n: i64) -> Option<BinState> {
+    let dir = root(d)
+        .join("$Recycle.Bin")
+        .join(super::memory::current_sid()?);
+    if !directory(&dir) {
+        return None;
+    }
+    let m = fs::symlink_metadata(dir).ok()?;
+    Some(BinState {
+        count: n,
+        created: m.creation_time(),
+        changed: m.last_write_time(),
+    })
 }
 fn bin(d: char) -> Option<(u64, i64)> {
     let mut q = SHQUERYRBINFO {
@@ -298,7 +405,7 @@ fn same_drive(d: char, path: &Path) -> bool {
             .is_some_and(|p| p.eq_ignore_ascii_case(&format!("{d}:\\")))
     })
 }
-pub(super) fn scan(d: char, stop: &AtomicBool) -> Scan {
+pub(super) fn scan(d: char, stop: &AtomicBool, deep: bool, closed: bool) -> Scan {
     let mut scan = Scan {
         space: space(d),
         drives: drives(),
@@ -310,11 +417,39 @@ pub(super) fn scan(d: char, stop: &AtomicBool) -> Scan {
     }
     let base = root(d);
     if let Some(local) = known(&FOLDERID_LocalAppData).filter(|p| same_drive(d, p)) {
+        if deep {
+            rules::leftovers(&mut scan, &local, stop)
+        }
         walk(&mut scan, &local.join("D3DSCache"), Kind::Cache, stop, &[]);
+        for (p, k) in rules::roots(&local) {
+            if stop.load(Ordering::Relaxed) {
+                return scan;
+            }
+            if k == Kind::Browser && !closed {
+                scan.rows
+                    .push(Entry::locked(Kind::InUse, p.display().to_string(), 0));
+                continue;
+            }
+            if k != Kind::Dev || deep {
+                walk(&mut scan, &p, k, stop, &[])
+            }
+        }
         walk(&mut scan, &local.join("Temp"), Kind::Temp, stop, &[]);
     }
-    let downloads = known(&FOLDERID_Downloads)
-        .filter(|p| same_drive(d, p) && p.parent().is_some() && p != &win_dir());
+    let downloads = known(&FOLDERID_Downloads).filter(|p| {
+        same_drive(d, p)
+            && p.parent().is_some()
+            && !p.starts_with(win_dir())
+            && ![
+                "Program Files",
+                "Program Files (x86)",
+                "ProgramData",
+                "$Recycle.Bin",
+                "System Volume Information",
+            ]
+            .iter()
+            .any(|name| p.starts_with(base.join(name)))
+    });
     if let Some(path) = &downloads {
         walk(&mut scan, path, Kind::Downloads, stop, &[])
     }
@@ -322,15 +457,24 @@ pub(super) fn scan(d: char, stop: &AtomicBool) -> Scan {
         return scan;
     }
     if let Some((size, n)) = bin(d).filter(|(_, n)| *n > 0) {
-        scan.rows.push(Entry {
-            kind: Kind::Bin,
-            size,
-            title: format!("{}:", d),
-            target: Target::Bin(d, n),
-        })
+        if let Some(state) = bin_state(d, n) {
+            scan.rows.push(Entry {
+                kind: Kind::Bin,
+                size,
+                title: format!("{}:", d),
+                target: Target::Bin(d, state),
+            })
+        } else {
+            scan.skipped += 1;
+            scan.rows.push(Entry::locked(
+                Kind::InUse,
+                format!("{d}: {}", super::tr("bin")),
+                size,
+            ))
+        }
     }
     if d == system() {
-        if let Some(size) = delivery(None).filter(|s| *s > 0) {
+        if deep && let Some(size) = delivery(None).filter(|s| *s > 0) {
             scan.rows.push(Entry {
                 kind: Kind::Delivery,
                 title: "Windows".into(),
@@ -338,8 +482,11 @@ pub(super) fn scan(d: char, stop: &AtomicBool) -> Scan {
                 target: Target::Delivery,
             })
         }
-        scan.rows
-            .push(Entry::locked(Kind::System, "WinSxS · Installer".into(), 0));
+        scan.rows.push(Entry::locked(
+            Kind::System,
+            "WinSxS · Installer · DriverStore".into(),
+            0,
+        ));
         let size = ["pagefile.sys", "hiberfil.sys"]
             .into_iter()
             .filter_map(|f| fs::symlink_metadata(base.join(f)).ok())
@@ -351,14 +498,25 @@ pub(super) fn scan(d: char, stop: &AtomicBool) -> Scan {
             size,
         ));
     }
-    let mut excluded: Vec<_> = downloads.into_iter().collect();
-    if let Some(profile) = known(&FOLDERID_Profile).filter(|p| same_drive(d, p)) {
-        walk(&mut scan, &profile, Kind::Large, stop, &excluded);
-        excluded.push(profile);
+    if deep {
+        let mut excluded: Vec<_> = downloads.into_iter().collect();
+        if let Some(profile) = known(&FOLDERID_Profile).filter(|p| same_drive(d, p)) {
+            walk(&mut scan, &profile, Kind::Large, stop, &excluded);
+            excluded.push(profile);
+        }
+        if d != system() {
+            walk(&mut scan, &base, Kind::Large, stop, &excluded)
+        }
+        rules::duplicates(&mut scan, stop);
     }
-    if d != system() {
-        walk(&mut scan, &base, Kind::Large, stop, &excluded)
+    if scan.offline > 0 {
+        scan.rows.push(Entry::locked(
+            Kind::Offline,
+            format!("{} ×", scan.offline),
+            0,
+        ))
     }
+    scan.seen = Default::default();
     scan
 }
 fn checked(path: &Path, id: &Stamp) -> Option<File> {
@@ -381,6 +539,9 @@ fn drop_cache(path: &Path, id: &Stamp, base: &Path) -> Option<()> {
     if !cache(path, base, &file.metadata().ok()?, SystemTime::now()) {
         return None;
     }
+    dispose(file)
+}
+fn dispose(file: File) -> Option<()> {
     let info = FILE_DISPOSITION_INFO {
         DeleteFile: true.into(),
     };
@@ -393,6 +554,22 @@ fn drop_cache(path: &Path, id: &Stamp, base: &Path) -> Option<()> {
         )
     }
     .ok()
+}
+fn drop_generated(p: &Path, id: &Stamp, k: Kind, roots: &[(PathBuf, Kind)]) -> Option<()> {
+    let base = p.parent()?;
+    if !roots.iter().any(|(dir, kind)| dir == base && *kind == k) {
+        return None;
+    }
+    let _index = if k == Kind::Browser {
+        Some(open(&base.join("index"), true)?)
+    } else {
+        None
+    };
+    let file = checked(p, id)?;
+    if rules::classify(p, k, &file.metadata().ok()?, SystemTime::now())? != k {
+        return None;
+    }
+    dispose(file)
 }
 fn recycle(path: &Path, id: &Stamp) -> windows::core::Result<()> {
     let fail = windows::core::Error::from_thread;
@@ -417,25 +594,76 @@ fn recycle(path: &Path, id: &Stamp) -> windows::core::Result<()> {
     }
     Ok(())
 }
-pub(super) fn execute(items: &[Entry], quick: bool) -> Vec<usize> {
+pub(super) fn execute(
+    items: &[Entry],
+    quick: bool,
+    closed: bool,
+) -> (Vec<usize>, Vec<&'static str>) {
     let mut done = Vec::new();
-    let cache_dir = known(&FOLDERID_LocalAppData).map(|p| p.join("D3DSCache"));
+    let mut reasons = Vec::with_capacity(items.len());
+    let local = known(&FOLDERID_LocalAppData);
+    let cache_dir = local.as_ref().map(|p| p.join("D3DSCache"));
+    let mut roots = if quick
+        || items
+            .iter()
+            .any(|e| matches!(e.kind, Kind::Dev | Kind::Dump))
+    {
+        local.as_deref().map(rules::roots).unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    if quick && !closed {
+        roots.retain(|(_, k)| *k != Kind::Browser)
+    }
     let initialized = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.is_ok();
-    // Process the original bin first so files just recycled can never be emptied.
-    let mut ordered: Vec<_> = items.iter().enumerate().collect();
-    ordered.sort_by_key(|(_, e)| e.kind != Kind::Bin);
-    for (i, e) in ordered {
+    for (i, e) in items.iter().enumerate() {
         let ok = match (&e.target, e.kind, quick) {
             (Target::File(p, id), Kind::Cache, true) => cache_dir
                 .as_ref()
                 .is_some_and(|base| drop_cache(p, id, base).is_some()),
-            (Target::File(p, id), Kind::Large | Kind::Temp | Kind::Downloads, false)
-                if initialized =>
-            {
-                recycle(p, id).is_ok()
+            (Target::File(p, id), k @ (Kind::Browser | Kind::Thumb), true) => {
+                drop_generated(p, id, k, &roots).is_some()
             }
+            (Target::File(p, id), k, false)
+                if initialized && rules::manual_file(k) && k != Kind::Duplicate =>
+            {
+                let origin = match k {
+                    Kind::Build => Kind::Temp,
+                    Kind::Installer | Kind::Backup => Kind::Downloads,
+                    _ => k,
+                };
+                let valid_root = match k {
+                    Kind::Dev => roots
+                        .iter()
+                        .any(|(dir, kind)| *kind == k && p.starts_with(dir)),
+                    Kind::Dump => {
+                        roots
+                            .iter()
+                            .any(|(dir, kind)| *kind == k && p.starts_with(dir))
+                            || local
+                                .as_ref()
+                                .is_some_and(|l| p.starts_with(l.join("Temp")))
+                    }
+                    Kind::Downloads | Kind::Installer => {
+                        known(&FOLDERID_Downloads).is_some_and(|dir| p.starts_with(dir))
+                    }
+                    _ => true,
+                };
+                valid_root
+                    && fs::symlink_metadata(p)
+                        .ok()
+                        .and_then(|m| rules::classify(p, origin, &m, SystemTime::now()))
+                        == Some(k)
+                    && recycle(p, id).is_ok()
+            }
+            (Target::Copy(check), Kind::Duplicate, false) if initialized => check
+                .retained()
+                .is_some_and(|_retained| recycle(&check.path, &check.stamp).is_ok()),
             (Target::Bin(d, n), Kind::Bin, false)
-                if initialized && bin(*d) == Some((e.size, *n)) =>
+                if initialized
+                    && items.len() == 1
+                    && bin(*d) == Some((e.size, n.count))
+                    && bin_state(*d, n.count) == Some(*n) =>
             {
                 unsafe { SHEmptyRecycleBinW(None, PCWSTR(wide(&root(*d)).as_ptr()), 0) }.is_ok()
                     && bin(*d).is_some_and(|(_, c)| c == 0)
@@ -446,18 +674,168 @@ pub(super) fn execute(items: &[Entry], quick: bool) -> Vec<usize> {
             _ => false,
         };
         if ok {
-            done.push(i)
+            done.push(i);
+            reasons.push("done")
+        } else {
+            let why = match &e.target {
+                Target::File(path, id)
+                    if open(path, false).and_then(|f| stamp(&f)).as_ref() != Some(id) =>
+                {
+                    "changed"
+                }
+                Target::File(path, _)
+                    if open(path, true).is_none() || e.kind == Kind::Browser && !closed =>
+                {
+                    "blocked"
+                }
+                Target::Bin(_, _) | Target::Copy(_) => "uncertain",
+                _ => "skipped",
+            };
+            reasons.push(why)
         }
     }
     if initialized {
         unsafe { CoUninitialize() }
     }
-    done
+    (done, reasons)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn cleanup_browser_cache_requires_exact_root_idle_index_and_unchanged_identity() {
+        let base = std::env::temp_dir().join(format!(
+            "argus-web-cache-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(SystemTime::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir(&base).unwrap();
+        let entry = base.join("0011223344556677_0");
+        let index = base.join("index");
+        fs::write(&entry, b"data").unwrap();
+        fs::write(&index, b"index").unwrap();
+        let old = SystemTime::now() - Duration::from_secs(8 * 86400);
+        let make_old = || {
+            File::options()
+                .write(true)
+                .open(&entry)
+                .unwrap()
+                .set_modified(old)
+                .unwrap()
+        };
+        make_old();
+        let id = stamp(&open(&entry, false).unwrap()).unwrap();
+        let roots = [(base.clone(), Kind::Browser)];
+        assert!(drop_generated(&entry, &id, Kind::Browser, &[]).is_none());
+        let guard = File::open(&index).unwrap();
+        assert!(drop_generated(&entry, &id, Kind::Browser, &roots).is_none());
+        drop(guard);
+        let saved = base.join("held");
+        fs::rename(&entry, &saved).unwrap();
+        fs::write(&entry, b"data").unwrap();
+        make_old();
+        assert!(drop_generated(&entry, &id, Kind::Browser, &roots).is_none());
+        let current = stamp(&open(&entry, false).unwrap()).unwrap();
+        assert!(drop_generated(&entry, &current, Kind::Browser, &roots).is_some());
+        assert!(saved.exists() && index.exists());
+        fs::remove_file(index).unwrap();
+        fs::remove_file(saved).unwrap();
+        fs::remove_dir(base).unwrap()
+    }
+    #[test]
+    fn cleanup_classification_and_duplicate_recheck() {
+        let root = std::env::temp_dir().join(format!(
+            "argus-cleanup-v2-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(SystemTime::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir(&root).unwrap();
+        let nested = root.join("CMakeFiles");
+        fs::create_dir(&nested).unwrap();
+        let obj = nested.join("demo.obj");
+        fs::write(&obj, b"work").unwrap();
+        let class =
+            |p: &Path, k| rules::classify(p, k, &obj.metadata().unwrap(), SystemTime::now());
+        assert_eq!(class(&obj, Kind::Temp), Some(Kind::Project));
+        fs::write(root.join("CMakeCache.txt"), "generated").unwrap();
+        assert_eq!(class(&obj, Kind::Temp), Some(Kind::Project));
+        fs::write(root.join("build.ninja"), "generated").unwrap();
+        assert_eq!(class(&obj, Kind::Temp), Some(Kind::Build));
+        for name in [
+            "release.elf",
+            "esp.bin",
+            "device.map",
+            "app.py",
+            "sdk/core.zip",
+            "Downloads/demo.vhdx",
+            "wechat files/attachments/a.mp4",
+            "drivers/setup.exe",
+            "Customer/report.pptx",
+        ] {
+            assert!(class(&root.join(name), Kind::Downloads).unwrap().group() >= 2);
+        }
+        assert_eq!(
+            class(&root.join("unknown.tmp"), Kind::Temp),
+            Some(Kind::Temp)
+        );
+        let stop = AtomicBool::new(false);
+        for (name, b) in [("a.mp4", 7), ("b.mp4", 7), ("c.mp4", 9)] {
+            fs::write(root.join(name), vec![b; 1 << 20]).unwrap()
+        }
+        let mut scan = Scan::default();
+        walk(&mut scan, &root, Kind::Downloads, &stop, &[]);
+        let n = scan.rows.len();
+        walk(&mut scan, &root, Kind::Downloads, &stop, &[]);
+        assert_eq!(scan.rows.len(), n);
+        rules::duplicates(&mut scan, &stop);
+        assert_eq!(
+            scan.rows
+                .iter()
+                .filter(|e| e.kind == Kind::Duplicate)
+                .count(),
+            1
+        );
+        let c = scan
+            .rows
+            .iter()
+            .find_map(|e| {
+                if let Target::Copy(c) = &e.target {
+                    Some(c)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
+        assert!(c.retained().is_some());
+        fs::write(&c.keep, b"modified").unwrap();
+        assert!(c.retained().is_none());
+        assert!(c.path.exists());
+        let mut capped = Scan {
+            visited: VISIT_LIMIT,
+            ..Default::default()
+        };
+        walk(&mut capped, &root, Kind::Downloads, &stop, &[]);
+        assert!(capped.skipped > 0 && capped.rows.is_empty());
+        for name in [
+            "a.mp4",
+            "b.mp4",
+            "c.mp4",
+            "CMakeCache.txt",
+            "build.ninja",
+            "CMakeFiles/demo.obj",
+        ] {
+            fs::remove_file(root.join(name)).unwrap()
+        }
+        fs::remove_dir(nested).unwrap();
+        fs::remove_dir(root).unwrap()
+    }
     #[test]
     fn cleanup_cache_only_deletes_an_unchanged_old_unlocked_cache_file() {
         let dir = std::env::temp_dir().join(format!(
